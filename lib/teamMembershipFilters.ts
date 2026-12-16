@@ -52,6 +52,7 @@ export function normalizePendingMembers(data: unknown): PendingChurchMember[] {
     }
     ids.add(id);
 
+    const profile = isRecord(row.profiles) ? row.profiles : {};
     const splitName = [text(row.first_name), text(row.last_name)]
       .filter(Boolean)
       .join(" ");
@@ -60,10 +61,11 @@ export function normalizePendingMembers(data: unknown): PendingChurchMember[] {
       name:
         text(row.full_name) ||
         text(row.display_name) ||
+        text(profile.display_name) ||
         text(row.name) ||
         splitName ||
         "Nowy użytkownik",
-      email: text(row.email) || text(row.user_email),
+      email: text(row.email) || text(profile.email) || text(row.user_email),
       city: text(row.city),
       status,
     };

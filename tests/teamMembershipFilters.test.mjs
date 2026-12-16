@@ -40,6 +40,8 @@ test("normalizes alternate pending member fields without losing existing names",
     { id: "three", status: "pending", display_name: "Display" },
     { id: "four", status: "pending", name: "Name" },
     { id: "five", status: "pending" },
+    { id: "six", status: "pending", profiles: { display_name: "Profile", email: "profile-mail" }, user_email: "alternate" },
+    { id: "seven", status: "pending", display_name: "Direct", email: "direct-mail", profiles: { display_name: "Profile", email: "profile-mail" } },
     { status: "confirmed" },
   ]), [
     { membership_id: "one", status: "pending", name: "Full", email: "mail", city: "" },
@@ -47,6 +49,8 @@ test("normalizes alternate pending member fields without losing existing names",
     { membership_id: "three", status: "pending", name: "Display", email: "", city: "" },
     { membership_id: "four", status: "pending", name: "Name", email: "", city: "" },
     { membership_id: "five", status: "pending", name: "Nowy użytkownik", email: "", city: "" },
+    { membership_id: "six", status: "pending", name: "Profile", email: "profile-mail", city: "" },
+    { membership_id: "seven", status: "pending", name: "Direct", email: "direct-mail", city: "" },
   ]);
 });
 

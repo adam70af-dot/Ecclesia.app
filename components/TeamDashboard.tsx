@@ -5,7 +5,7 @@ import { MembershipBadge } from "@/components/MembershipBadge";
 import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
 import type { PendingChurchMember } from "@/lib/teamMembershipFilters";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 type ChurchRole = "church_admin" | "church_leader";
 type LeaderRole = "media" | "events" | "community";
@@ -68,8 +68,6 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   const [pendingLeaderRoles, setPendingLeaderRoles] = useState<
     Partial<Record<string, LeaderRole>>
   >({});
-  const [invitationEmail, setInvitationEmail] = useState("");
-  const [invitationRole, setInvitationRole] = useState<LeaderRole>("media");
   const [editingMembershipId, setEditingMembershipId] = useState<string | null>(
     null,
   );
@@ -93,45 +91,6 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
     planLabels[(church.planTier ?? "").toLowerCase()] ??
     church.planTier ??
     "nieznany";
-
-  async function handleInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    setWorkingAction("invite");
-
-    try {
-      const response = await fetch("/api/dashboard/team/invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          churchId: church.id,
-          email: invitationEmail,
-          leaderRole: invitationRole,
-        }),
-      });
-      const result = (await response.json()) as {
-        error?: string;
-        message?: string;
-      };
-
-      if (!response.ok) {
-        throw new Error(result.error ?? "Nie udało się wysłać zaproszenia.");
-      }
-
-      setInvitationEmail("");
-      setNotice(result.message ?? "Zaproszenie zostało wysłane.");
-      refreshTeam();
-    } catch (inviteError) {
-      setError(
-        inviteError instanceof Error
-          ? inviteError.message
-          : "Nie udało się wysłać zaproszenia.",
-      );
-    } finally {
-      setWorkingAction(null);
-    }
-  }
 
   async function approveMember(
     member: PendingChurchMember,
@@ -357,9 +316,6 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
             />
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-sage-deep/60">
-          Oczekujące zaproszenia również rezerwują stanowisko.
-        </p>
       </section>
 
       {availableSeats !== null && availableSeats <= 1 ? (
@@ -635,70 +591,8 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
             Zaproś nowego lidera
           </h3>
           <p className="mt-2 text-sm leading-6 text-sage-deep/70">
-            Zaproszona osoba otrzyma wiadomość e-mail i po jej przyjęciu zostanie
-            dodana do zespołu.
+            Zapraszanie liderów e-mailem będzie dostępne wkrótce.
           </p>
-          <form
-            className="mt-4 grid gap-3 rounded-2xl border border-sage/15 bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-            onSubmit={handleInvite}
-          >
-            <div>
-              <label
-                htmlFor={`invite-email-${church.id}`}
-                className="mb-1 block text-sm font-medium text-sage-deep"
-              >
-                E-mail
-              </label>
-              <input
-                id={`invite-email-${church.id}`}
-                type="email"
-                autoComplete="email"
-                required
-                value={invitationEmail}
-                onChange={(event) => setInvitationEmail(event.target.value)}
-                className="w-full rounded-xl border border-sage/25 bg-white px-3 py-2.5 text-sage-deep outline-none focus:ring-2 focus:ring-sage/30"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor={`invite-role-${church.id}`}
-                className="mb-1 block text-sm font-medium text-sage-deep"
-              >
-                Rola
-              </label>
-              <select
-                id={`invite-role-${church.id}`}
-                value={invitationRole}
-                onChange={(event) =>
-                  setInvitationRole(event.target.value as LeaderRole)
-                }
-                className="w-full rounded-xl border border-sage/25 bg-white px-3 py-2.5 text-sage-deep"
-              >
-                {leaderRoles.map((role) => (
-                  <option key={role.value} value={role.value}>
-                    {role.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              disabled={
-                isWorking ||
-                availableSeats === null ||
-                availableSeats <= 0
-              }
-              className="rounded-full bg-sage-deep px-5 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {workingAction === "invite"
-                ? "Wysyłanie…"
-                : availableSeats === null
-                  ? "Stanowiska niedostępne"
-                  : availableSeats <= 0
-                  ? "Brak wolnych stanowisk"
-                  : "Wyślij zaproszenie"}
-            </button>
-          </form>
         </section>
       ) : null}
 

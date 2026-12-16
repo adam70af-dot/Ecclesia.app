@@ -14,27 +14,10 @@ export async function GET(request: Request) {
 
     if (!error) {
       if (acceptChurchLeaderInvitation) {
-        const { data: acceptedCount, error: invitationError } = await supabase
-          .rpc("accept_church_leader_invitation");
-        const accepted = Number(acceptedCount);
-
-        if (
-          invitationError ||
-          !Number.isFinite(accepted) ||
-          accepted < 1
-        ) {
-          console.error(
-            "Could not accept church leader invitation:",
-            invitationError?.message ?? "No pending invitation was found.",
-          );
-          return NextResponse.json(
-            {
-              error:
-                "Nie udało się aktywować zaproszenia lidera. Skontaktuj się z pastorem lub administracją ecclesia.app.",
-            },
-            { status: 500 },
-          );
-        }
+        return NextResponse.json(
+          { error: "Zaproszenia liderów są tymczasowo niedostępne. Skontaktuj się z administracją." },
+          { status: 503 },
+        );
       }
 
       const destination = new URL(next, origin);
