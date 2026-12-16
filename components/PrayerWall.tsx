@@ -4,9 +4,10 @@ import { io } from "next/cache";
 import { type FormEvent, use, useEffect, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
+import { LanguageFlag } from "@/components/LanguageFlag";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { createClient } from "@/lib/supabase/client";
-import { getLanguage } from "@/lib/languages";
+import { getLanguage, languages } from "@/lib/languages";
 import { useLanguage } from "@/context/LanguageContext";
 
 type Prayer = {
@@ -683,6 +684,10 @@ export function PrayerWall({
           ) : (
             visiblePrayers.map((prayer) => {
               const totalPrayersCount = prayer.prayer_count ?? 0;
+              const languageCode = prayer.language_code?.trim() || "PL";
+              const prayerLanguage = languages.find(
+                (language) => language.code === languageCode.toUpperCase(),
+              );
               const hasCurrentUserSupportedPrayer =
                 mySupportedPrayerIds.has(prayer.id);
               const hasExpired =
@@ -714,6 +719,14 @@ export function PrayerWall({
                           {prayer.author_name || t("prayerWall.userName")}
                         </span>
                       )}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/10 px-3 py-1 text-xs font-medium text-sage-deep">
+                        {prayerLanguage ? (
+                          <LanguageFlag code={prayerLanguage.code} />
+                        ) : (
+                          <span aria-hidden="true">🌐</span>
+                        )}
+                        {prayerLanguage?.label ?? languageCode}
+                      </span>
                     </div>
                     <time
                       dateTime={prayer.created_at}
