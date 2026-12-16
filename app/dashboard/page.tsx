@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { adminRoles, managerRoles, type ManagerRole } from "@/lib/churchRoles";
 import { LocalizedPageHeading } from "@/components/LocalizedPageHeading";
 import { LocalizedText } from "@/components/LocalizedText";
 import Link from "next/link";
@@ -6,7 +7,6 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-type ChurchRole = "church_admin" | "church_leader";
 type Occasion = "birthday" | "baptism" | "wedding";
 
 type UpcomingAnniversary = {
@@ -85,8 +85,8 @@ async function DashboardData() {
     .from("church_memberships")
     .select("church_id, church_role, leader_role")
     .eq("user_id", user.id)
-    .eq("status", "confirmed")
-    .in("church_role", ["church_admin", "church_leader"]);
+    .eq("status", "approved")
+    .in("church_role", [...managerRoles]);
 
   if (membershipsError) {
     return <DashboardError message={membershipsError.message} />;
@@ -94,7 +94,7 @@ async function DashboardData() {
 
   const managedMemberships = (memberships ?? []) as {
     church_id: string;
-    church_role: ChurchRole;
+    church_role: ManagerRole;
     leader_role: string | null;
   }[];
   const churchIds = [
@@ -124,9 +124,8 @@ async function DashboardData() {
       managedMemberships
         .filter(
           (membership) =>
-            membership.church_role === "church_admin" ||
-            (membership.church_role === "church_leader" &&
-              membership.leader_role === "media"),
+            adminRoles.some((role) => role === membership.church_role) ||
+            membership.church_role === "media_leader",
         )
         .map((membership) => membership.church_id),
     ),
@@ -199,7 +198,7 @@ async function DashboardData() {
       churchIds.map(async (churchId) => {
         try {
           const { data, error } = await supabase.rpc(
-            "get_church_team_roster",
+            "get_church_approved_members",
             { target_church_id: churchId },
           );
 
@@ -223,7 +222,7 @@ async function DashboardData() {
             .from("church_memberships")
             .select("*, profiles(first_name, last_name)")
             .eq("church_id", churchId)
-            .eq("status", "confirmed");
+            .eq("status", "approved");
 
           if (error) {
             console.error(

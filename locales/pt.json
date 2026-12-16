@@ -105,6 +105,7 @@
     "answeredNotice": "O pedido foi marcado como respondido.",
     "extendedNotice": "A validade do pedido foi prolongada por 30 dias.",
     "publishedNotice": "O seu pedido foi publicado.",
+    "moderationNotice": "O seu pedido aguarda aprovação.",
     "submitError": "Não foi possível publicar o pedido. Tente novamente.",
     "inactivePrayer": "Este pedido já não está ativo.",
     "supportLoadFailed": "Não foi possível carregar o seu apoio em oração.",

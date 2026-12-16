@@ -5,6 +5,7 @@ import {
   type SocialMediaPost,
 } from "@/components/SocialMediaStudio";
 import { createClient } from "@/lib/supabase/server";
+import { mediaRoles } from "@/lib/churchRoles";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -54,10 +55,8 @@ async function SocialMediaData() {
     .from("church_memberships")
     .select("church_id, church_role, leader_role")
     .eq("user_id", user.id)
-    .eq("status", "confirmed")
-    .or(
-      "church_role.eq.church_admin,and(church_role.eq.church_leader,leader_role.eq.media)",
-    );
+    .eq("status", "approved")
+    .in("church_role", [...mediaRoles]);
 
   if (membershipsError) {
     return <DataError message={membershipsError.message} />;

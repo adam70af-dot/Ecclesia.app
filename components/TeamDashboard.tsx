@@ -3,11 +3,11 @@
 import { createClient } from "@/lib/supabase/client";
 import { MembershipBadge } from "@/components/MembershipBadge";
 import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
+import { isAdminRole, type ManagerRole } from "@/lib/churchRoles";
 import type { PendingChurchMember } from "@/lib/teamMembershipFilters";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-type ChurchRole = "church_admin" | "church_leader";
 type LeaderRole = "media" | "events" | "community";
 
 export type TeamLeader = {
@@ -16,7 +16,7 @@ export type TeamLeader = {
   first_name: string | null;
   last_name: string | null;
   email: string | null;
-  church_role: ChurchRole;
+  church_role: ManagerRole;
   leader_role: LeaderRole | null;
   status: string;
 };
@@ -27,11 +27,21 @@ export type ManagedChurch = {
   city: string | null;
   planTier: string | null;
   maxLeaderSeats: number;
-  managerRole: ChurchRole;
+  managerRole: ManagerRole;
   leaders: TeamLeader[];
+  leadersError: string | null;
   pendingMembers: PendingChurchMember[];
   pendingMembersError: string | null;
+  members: ApprovedMember[];
+  membersError: string | null;
   usedLeaderSeats: number | null;
+};
+
+export type ApprovedMember = {
+  id: string;
+  display_name: string;
+  email: string | null;
+  church_role: string;
 };
 
 type TeamDashboardProps = {
@@ -94,7 +104,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
 
   async function approveMember(
     member: PendingChurchMember,
-    status: "confirmed" | "visitor",
+    status: "approved" | "visitor",
   ) {
     const actionId = `${member.membership_id}:${status}`;
     setError(null);
@@ -116,7 +126,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       }
 
       setNotice(
-        status === "confirmed"
+        status === "approved"
           ? "Członkostwo zostało potwierdzone."
           : "Osoba została zatwierdzona jako sympatyk.",
       );
@@ -171,7 +181,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   }
 
   async function rejectMember(member: PendingChurchMember) {
-    if (!window.confirm("Odrzucić zgłoszenie i usunąć przypisanie do kościoła?")) {
+    if (!window.confirm("Odrzucić zgłoszenie do kościoła?")) {
       return;
     }
 
@@ -281,7 +291,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
           </h2>
         </div>
         <span className="self-start rounded-full bg-sage/10 px-3 py-1 text-xs font-medium text-sage-deep sm:self-auto">
-          {church.managerRole === "church_admin" ? "Pastor / Admin" : "Lider"}
+          {isAdminRole(church.managerRole) ? "Pastor / Admin" : "Lider"}
         </span>
       </div>
 
@@ -334,7 +344,11 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         <h3 className="font-serif text-2xl text-sage-deep">
           Zespół kościoła
         </h3>
-        {leaders.length === 0 ? (
+        {church.leadersError ? (
+          <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+            {church.leadersError}
+          </p>
+        ) : leaders.length === 0 ? (
           <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-sage-deep/70">
             Nie ma jeszcze przypisanych liderów ani pastora.
           </p>
@@ -346,7 +360,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                   <th className="px-4 py-3 font-medium">Imię i nazwisko / E-mail</th>
                   <th className="px-4 py-3 font-medium">Rola w kościele</th>
                   <th className="px-4 py-3 font-medium">Status</th>
-                  {church.managerRole === "church_admin" ? (
+                  {isAdminRole(church.managerRole) ? (
                     <th className="px-4 py-3 font-medium">Akcje</th>
                   ) : null}
                 </tr>
@@ -358,7 +372,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                     .filter(Boolean)
                     .join(" ");
                   const currentRoleLabel =
-                    leader.church_role === "church_admin"
+                    isAdminRole(leader.church_role)
                       ? "Pastor / Admin"
                       : leaderRoles.find(
                             (role) => role.value === leader.leader_role,
@@ -376,7 +390,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                       </td>
                       <td className="px-4 py-4 text-sage-deep/80">
                         {editingMembershipId === leader.membership_id &&
-                        leader.church_role === "church_leader" ? (
+                        !isAdminRole(leader.church_role) ? (
                           <select
                             value={editedRole}
                             onChange={(event) =>
@@ -398,12 +412,12 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                       <td className="px-4 py-4">
                         <MembershipBadge
                           status="confirmed"
-                          role={leader.church_role}
+                          role={isAdminRole(leader.church_role) ? "church_admin" : "church_leader"}
                         />
                       </td>
-                      {church.managerRole === "church_admin" ? (
+                      {isAdminRole(church.managerRole) ? (
                         <td className="px-4 py-4">
-                          {leader.church_role === "church_leader" ? (
+                          {!isAdminRole(leader.church_role) ? (
                             <div className="flex flex-wrap gap-2">
                               {editingMembershipId === leader.membership_id ? (
                                 <>
@@ -473,6 +487,27 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       </section>
 
       <section className="mt-8 border-t border-sage/15 pt-7">
+        <h3 className="font-serif text-2xl text-sage-deep">Wszyscy członkowie wspólnoty</h3>
+        {church.membersError ? (
+          <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+            {church.membersError}
+          </p>
+        ) : church.members.length === 0 ? (
+          <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-sage-deep/70">
+            Brak zatwierdzonych członków.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {church.members.map((member) => (
+              <li key={member.id} className="rounded-2xl bg-white px-4 py-3 text-sm text-sage-deep">
+                {member.display_name || "Użytkownik"}{member.email ? ` · ${member.email}` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8 border-t border-sage/15 pt-7">
         <h3 className="font-serif text-2xl text-sage-deep">
           Nowe zgłoszenia do wspólnoty
         </h3>
@@ -501,6 +536,9 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                     <p className="mt-1 text-sm text-sage-deep/70">
                       {[member.email, member.city].filter(Boolean).join(" · ")}
                     </p>
+                    {member.requested_role === "sympathizer" ? (
+                      <p className="mt-1 text-sm text-sage-deep/70">Preferowana relacja: sympatyk</p>
+                    ) : null}
                     <span className="mt-2 inline-flex">
                       <MembershipBadge status="pending" role="member" />
                     </span>
@@ -509,10 +547,10 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                     <button
                       type="button"
                       disabled={isWorking}
-                      onClick={() => void approveMember(member, "confirmed")}
+                      onClick={() => void approveMember(member, "approved")}
                       className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {workingAction === `${member.membership_id}:confirmed`
+                      {workingAction === `${member.membership_id}:approved`
                         ? "Zatwierdzanie…"
                         : "Zatwierdź jako Członek"}
                     </button>
@@ -526,7 +564,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                         ? "Zapisywanie…"
                         : "Zatwierdź jako Sympatyk"}
                     </button>
-                    {church.managerRole === "church_admin" ? (
+                    {isAdminRole(church.managerRole) ? (
                       <>
                         <select
                           aria-label={`Rola lidera: ${name || member.email || "Użytkownik"}`}
@@ -585,7 +623,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         )}
       </section>
 
-      {church.managerRole === "church_admin" ? (
+      {isAdminRole(church.managerRole) ? (
         <section className="mt-8 border-t border-sage/15 pt-7">
           <h3 className="font-serif text-2xl text-sage-deep">
             Zaproś nowego lidera

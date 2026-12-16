@@ -1,10 +1,11 @@
+import { isManagerRole } from "./churchRoles";
+
 export function filterTeamLeaders<T extends { status: string; church_role: string }>(
   rows: T[],
 ): T[] {
   return rows.filter(
     (row) =>
-      row.status === "confirmed" &&
-      (row.church_role === "church_admin" || row.church_role === "church_leader"),
+      row.status === "approved" && isManagerRole(row.church_role),
   );
 }
 
@@ -17,6 +18,7 @@ export type PendingChurchMember = {
   name: string;
   email: string;
   city: string;
+  requested_role: string;
   status: string;
 };
 
@@ -67,6 +69,7 @@ export function normalizePendingMembers(data: unknown): PendingChurchMember[] {
         "Nowy użytkownik",
       email: text(row.email) || text(profile.email) || text(row.user_email),
       city: text(row.city),
+      requested_role: text(row.role),
       status,
     };
   });

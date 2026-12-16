@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { isManagerRole } from "@/lib/churchRoles";
 import {
   MembershipBadge,
   type MembershipBadgeRole,
@@ -22,6 +23,7 @@ export type ChurchMembership = {
   status: string;
   is_primary: boolean;
   church_role: string;
+  role_in_church: string;
   leader_role: string | null;
 };
 
@@ -51,7 +53,7 @@ const statusDetails: Record<string, { label: string; className: string }> = {
     label: "Oczekujące na potwierdzenie",
     className: "bg-amber-100 text-amber-950",
   },
-  confirmed: {
+  approved: {
     label: "Potwierdzony członek",
     className: "bg-emerald-100 text-emerald-900",
   },
@@ -63,15 +65,22 @@ const statusDetails: Record<string, { label: string; className: string }> = {
     label: "Sympatyk",
     className: "bg-sky-100 text-sky-900",
   },
+  rejected: {
+    label: "Zgłoszenie odrzucone",
+    className: "bg-red-100 text-red-900",
+  },
 };
 
-function getBadgeStatus(status: string): MembershipBadgeStatus | null {
-  if (status === "sympathizer") {
+function getBadgeStatus(status: string, role: string): MembershipBadgeStatus | null {
+  if (status === "approved" && role === "sympathizer") {
     return "visitor";
   }
 
-  if (status === "confirmed" || status === "visitor" || status === "pending") {
-    return status;
+  if (status === "approved") {
+    return "confirmed";
+  }
+  if (status === "pending") {
+    return "pending";
   }
 
   return null;
@@ -79,10 +88,10 @@ function getBadgeStatus(status: string): MembershipBadgeStatus | null {
 
 function getBadgeRole(role: string, status: string): MembershipBadgeRole {
   if (
-    status === "confirmed" &&
-    (role === "church_admin" || role === "church_leader")
+    status === "approved" &&
+    isManagerRole(role)
   ) {
-    return role;
+    return role === "admin" || role === "church_admin" ? "church_admin" : "church_leader";
   }
 
   return "member";
@@ -120,9 +129,8 @@ export function ChurchMembershipManager({
     memberships
       .filter(
         (membership) =>
-          membership.status === "confirmed" &&
-          (membership.church_role === "church_leader" ||
-            membership.church_role === "church_admin"),
+          membership.status === "approved" &&
+          isManagerRole(membership.church_role),
       )
       .map((membership) => membership.church_id),
   );
@@ -170,13 +178,14 @@ export function ChurchMembershipManager({
           churchIds.map((churchId) => ({
             user_id: userId,
             church_id: churchId,
-            status: newStatus,
+            status: "pending",
             is_primary: false,
             church_role: "member",
             leader_role: null,
+            role_in_church: newStatus === "sympathizer" ? "sympathizer" : "member",
           })),
         )
-        .select("id, user_id, church_id, status, is_primary, church_role, leader_role");
+        .select("id, user_id, church_id, status, is_primary, church_role, leader_role, role_in_church");
 
       if (error) {
         setMembershipError(error.message);
@@ -190,8 +199,9 @@ export function ChurchMembershipManager({
           (membership) =>
             membership.user_id !== userId ||
             !churchIds.includes(membership.church_id) ||
-            membership.status !== newStatus ||
+            membership.status !== "pending" ||
             membership.church_role !== "member" ||
+            membership.role_in_church !== (newStatus === "sympathizer" ? "sympathizer" : "member") ||
             membership.leader_role !== null ||
             membership.is_primary,
         )
@@ -275,7 +285,7 @@ export function ChurchMembershipManager({
       setRequests((current) =>
         current.map((request) =>
           request.membership_id === membershipId
-            ? { ...request, status: "confirmed" }
+            ? { ...request, status: "approved" }
             : request,
         ),
       );
@@ -319,7 +329,7 @@ export function ChurchMembershipManager({
                 label: membership.status,
                 className: "bg-stone-100 text-stone-800",
               };
-            const badgeStatus = getBadgeStatus(membership.status);
+            const badgeStatus = getBadgeStatus(membership.status, membership.church_role);
 
             return (
               <li

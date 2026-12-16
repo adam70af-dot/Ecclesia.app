@@ -105,6 +105,7 @@
     "answeredNotice": "La petición se marcó como respondida.",
     "extendedNotice": "La petición se amplió 30 días.",
     "publishedNotice": "La petición se ha publicado.",
+    "moderationNotice": "Tu petición está pendiente de aprobación.",
     "submitError": "No se pudo publicar la petición. Inténtalo de nuevo.",
     "inactivePrayer": "Esta petición ya no está activa.",
     "supportLoadFailed": "No se pudo cargar tu apoyo en oración.",

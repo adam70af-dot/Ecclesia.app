@@ -105,6 +105,7 @@
     "answeredNotice": "The request was marked as answered.",
     "extendedNotice": "The request was extended by 30 days.",
     "publishedNotice": "Your request has been published.",
+    "moderationNotice": "Your request is awaiting approval.",
     "submitError": "The request could not be published. Please try again.",
     "inactivePrayer": "This request is no longer active.",
     "supportLoadFailed": "Your prayer supports could not be loaded.",

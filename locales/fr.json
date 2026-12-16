@@ -105,6 +105,7 @@
     "answeredNotice": "La demande a été marquée comme exaucée.",
     "extendedNotice": "La demande a été prolongée de 30 jours.",
     "publishedNotice": "Votre demande a été publiée.",
+    "moderationNotice": "Votre demande attend une approbation.",
     "submitError": "Impossible de publier la demande. Veuillez réessayer.",
     "inactivePrayer": "Cette demande n’est plus active.",
     "supportLoadFailed": "Impossible de charger vos soutiens par la prière.",

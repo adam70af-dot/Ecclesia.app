@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { mediaRoles } from "@/lib/churchRoles";
 import { NextResponse } from "next/server";
 
 const sourceTypes = ["event", "verse", "announcement"] as const;
@@ -292,10 +293,8 @@ export async function POST(request: Request) {
     .select("church_id")
     .eq("user_id", user.id)
     .eq("church_id", churchId)
-    .eq("status", "confirmed")
-    .or(
-      "church_role.eq.church_admin,and(church_role.eq.church_leader,leader_role.eq.media)",
-    )
+    .eq("status", "approved")
+    .in("church_role", [...mediaRoles])
     .maybeSingle();
 
   if (membershipError) {

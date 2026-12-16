@@ -105,6 +105,7 @@
     "answeredNotice": "Das Anliegen wurde als erhört markiert.",
     "extendedNotice": "Die Gültigkeit wurde um 30 Tage verlängert.",
     "publishedNotice": "Dein Anliegen wurde veröffentlicht.",
+    "moderationNotice": "Dein Anliegen wartet auf Freigabe.",
     "submitError": "Das Anliegen konnte nicht veröffentlicht werden. Bitte versuche es erneut.",
     "inactivePrayer": "Dieses Anliegen ist nicht mehr aktiv.",
     "supportLoadFailed": "Deine Gebetsunterstützung konnte nicht geladen werden.",

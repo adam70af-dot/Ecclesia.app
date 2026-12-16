@@ -8,6 +8,7 @@ import {
 } from "@/components/AddEventModal";
 import { LocalizedPageHeading } from "@/components/LocalizedPageHeading";
 import { formatEventDateTime } from "@/lib/formatEventDateTime";
+import { isManagerRole } from "@/lib/churchRoles";
 import { createClient } from "@/lib/supabase/server";
 import { io } from "next/cache";
 import { Suspense } from "react";
@@ -61,7 +62,7 @@ async function CalendarContent() {
       .from("church_memberships")
       .select("church_id, church_role")
       .eq("user_id", user.id)
-      .eq("status", "confirmed");
+      .eq("status", "approved");
 
     if (error) {
       return <CalendarError message={error.message} />;
@@ -78,7 +79,7 @@ async function CalendarContent() {
     ...new Set(
       memberships
         .filter((membership) =>
-          ["church_admin", "church_leader"].includes(membership.church_role),
+          isManagerRole(membership.church_role),
         )
         .map((membership) => membership.church_id),
     ),
@@ -86,18 +87,7 @@ async function CalendarContent() {
 
   let managedChurches: EventChurch[] = [];
 
-  if (user && isSuperAdmin) {
-    const { data, error } = await supabase
-      .from("churches")
-      .select("id, name, city")
-      .order("name");
-
-    if (error) {
-      return <CalendarError message={error.message} />;
-    }
-
-    managedChurches = (data ?? []) as EventChurch[];
-  } else if (user && managedChurchIds.length > 0) {
+  if (user && managedChurchIds.length > 0) {
     const { data, error } = await supabase
       .from("churches")
       .select("id, name, city")
@@ -128,6 +118,7 @@ async function CalendarContent() {
 
       return (
         eventVisibility !== "internal" ||
+        !event.church_id ||
         isSuperAdmin ||
         memberChurchIds.includes(event.church_id)
       );

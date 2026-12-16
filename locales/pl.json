@@ -105,6 +105,7 @@
     "answeredNotice": "Intencja została oznaczona jako wysłuchana.",
     "extendedNotice": "Ważność intencji przedłużono o 30 dni.",
     "publishedNotice": "Twoja intencja została opublikowana.",
+    "moderationNotice": "Twoja intencja oczekuje na zatwierdzenie.",
     "submitError": "Nie udało się opublikować intencji. Spróbuj ponownie.",
     "inactivePrayer": "Ta intencja nie jest już aktywna.",
     "supportLoadFailed": "Nie udało się pobrać Twoich wsparć modlitewnych.",

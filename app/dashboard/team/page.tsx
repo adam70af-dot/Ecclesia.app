@@ -1,10 +1,12 @@
 import {
   TeamDashboard,
   type ManagedChurch,
+  type ApprovedMember,
   type TeamLeader,
 } from "@/components/TeamDashboard";
 import { createClient } from "@/lib/supabase/server";
 import { parseLeaderSeatUsage } from "@/lib/leaderSeatUsage";
+import { isManagerRole, managerRoles, type ManagerRole } from "@/lib/churchRoles";
 import {
   filterTeamLeaders,
   normalizePendingMembers,
@@ -14,18 +16,15 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-type ChurchRole = "church_admin" | "church_leader";
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
-type FallbackTeamMembership = {
+type TeamRosterRow = {
   id: string;
   user_id: string;
-  church_role: ChurchRole;
+  display_name: string | null;
+  email: string | null;
+  church_role: string;
   leader_role: TeamLeader["leader_role"];
   status: string;
-  profiles:
-    | { first_name: string | null; last_name: string | null }
-    | { first_name: string | null; last_name: string | null }[]
-    | null;
 };
 
 export default function TeamPage() {
@@ -73,8 +72,8 @@ async function TeamData() {
     .from("church_memberships")
     .select("church_id, church_role")
     .eq("user_id", user.id)
-    .eq("status", "confirmed")
-    .in("church_role", ["church_admin", "church_leader"]);
+    .eq("status", "approved")
+    .in("church_role", [...managerRoles]);
 
   if (membershipsError) {
     return <DataError message={membershipsError.message} />;
@@ -82,7 +81,7 @@ async function TeamData() {
 
   const managedMemberships = (memberships ?? []) as {
     church_id: string;
-    church_role: ChurchRole;
+    church_role: ManagerRole;
   }[];
   const churchIds = [
     ...new Set(managedMemberships.map((membership) => membership.church_id)),
@@ -117,16 +116,17 @@ async function TeamData() {
 
   const churchData: ManagedChurch[] = await Promise.all(
     (churches ?? []).map(async (church) => {
-      const [leaders, pendingResult, seatUsage] = await Promise.all([
+      const [leaders, pendingResult, members, seatUsage] = await Promise.all([
         loadTeamLeaders(supabase, church.id),
         loadPendingMembers(supabase, church.id),
+        loadApprovedMembers(supabase, church.id),
         loadLeaderSeatUsage(supabase, church.id, church.max_leader_seats),
       ]);
 
       const managerRole =
         managedMemberships.find(
           (membership) => membership.church_id === church.id,
-        )?.church_role ?? "church_leader";
+        )?.church_role ?? "leader";
 
       return {
         id: church.id,
@@ -135,9 +135,12 @@ async function TeamData() {
         planTier: church.plan_tier,
         maxLeaderSeats: seatUsage?.maxSeats ?? 0,
         managerRole,
-        leaders,
+        leaders: leaders.members,
+        leadersError: leaders.error,
         pendingMembers: pendingResult.members,
         pendingMembersError: pendingResult.error,
+        members: members.members,
+        membersError: members.error,
         usedLeaderSeats: seatUsage?.usedSeats ?? null,
       };
     }),
@@ -149,71 +152,58 @@ async function TeamData() {
 async function loadTeamLeaders(
   supabase: ServerSupabaseClient,
   churchId: string,
-): Promise<TeamLeader[]> {
+): Promise<{ members: TeamLeader[]; error: string | null }> {
   try {
     const { data, error } = await supabase.rpc("get_church_team_roster", {
       target_church_id: churchId,
     });
 
-    if (!error) {
-      if (!Array.isArray(data)) {
-        throw new Error("Nieprawidłowa odpowiedź listy zespołu.");
-      }
-      const rows = data as TeamLeader[];
-      return filterTeamLeaders(rows);
-    }
-
-    console.error(
-      `Nie udało się pobrać zespołu dla kościoła ${churchId}:`,
-      error.message,
-    );
-  } catch (error) {
-    console.error(
-      `Nie udało się pobrać zespołu dla kościoła ${churchId}:`,
-      error,
-    );
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from("church_memberships")
-      .select(
-        "id, user_id, church_role, leader_role, status, profiles(first_name, last_name)",
-      )
-      .eq("church_id", churchId)
-      .eq("status", "confirmed")
-      .in("church_role", ["church_admin", "church_leader"]);
-
     if (error) {
-      console.error(
-        `Nie udało się pobrać zapasowych danych zespołu dla kościoła ${churchId}:`,
-        error.message,
-      );
-      return [];
+      throw error;
     }
-
-    return ((data ?? []) as FallbackTeamMembership[]).map((membership) => {
-      const profile = Array.isArray(membership.profiles)
-        ? membership.profiles[0]
-        : membership.profiles;
-
+    if (!Array.isArray(data)) {
+      throw new Error("Nieprawidłowa odpowiedź listy zespołu.");
+    }
+    const members = filterTeamLeaders(data as TeamRosterRow[]).map((row) => {
+      if (!row.id || !row.user_id || !isManagerRole(row.church_role)) {
+        throw new Error("Nieprawidłowy wpis listy zespołu.");
+      }
       return {
-        membership_id: membership.id,
-        user_id: membership.user_id,
-        first_name: profile?.first_name ?? null,
-        last_name: profile?.last_name ?? null,
-        email: null,
-        church_role: membership.church_role,
-        leader_role: membership.leader_role,
-        status: membership.status,
+        membership_id: row.id,
+        user_id: row.user_id,
+        first_name: row.display_name,
+        last_name: null,
+        email: row.email,
+        church_role: row.church_role,
+        leader_role: row.leader_role,
+        status: row.status,
       };
     });
+    return { members, error: null };
   } catch (error) {
     console.error(
-      `Nie udało się pobrać zapasowych danych zespołu dla kościoła ${churchId}:`,
+      `Nie udało się pobrać zespołu dla kościoła ${churchId}:`,
       error,
     );
-    return [];
+    return { members: [], error: "Nie udało się pobrać zespołu kościoła." };
+  }
+}
+
+async function loadApprovedMembers(
+  supabase: ServerSupabaseClient,
+  churchId: string,
+): Promise<{ members: ApprovedMember[]; error: string | null }> {
+  try {
+    const { data, error } = await supabase.rpc("get_church_approved_members", {
+      target_church_id: churchId,
+    });
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Nieprawidłowa lista członków.");
+    const rows = data as (ApprovedMember & { status: string })[];
+    return { members: rows.filter((member) => member.status === "approved"), error: null };
+  } catch (error) {
+    console.error(`Nie udało się pobrać członków kościoła ${churchId}:`, error);
+    return { members: [], error: "Nie udało się pobrać listy członków." };
   }
 }
 

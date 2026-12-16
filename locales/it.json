@@ -105,6 +105,7 @@
     "answeredNotice": "La richiesta è stata segnata come esaudita.",
     "extendedNotice": "La richiesta è stata estesa di 30 giorni.",
     "publishedNotice": "La tua richiesta è stata pubblicata.",
+    "moderationNotice": "La tua richiesta è in attesa di approvazione.",
     "submitError": "Impossibile pubblicare la richiesta. Riprova.",
     "inactivePrayer": "Questa richiesta non è più attiva.",
     "supportLoadFailed": "Impossibile caricare i tuoi sostegni nella preghiera.",

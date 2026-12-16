@@ -105,6 +105,7 @@
     "answeredNotice": "기도 제목을 응답됨으로 표시했어요.",
     "extendedNotice": "기도 제목의 게시 기간을 30일 연장했어요.",
     "publishedNotice": "기도 제목이 게시되었습니다.",
+    "moderationNotice": "기도 제목이 승인을 기다리고 있습니다.",
     "submitError": "기도 제목을 게시하지 못했습니다. 다시 시도해 주세요.",
     "inactivePrayer": "이 기도 제목은 더 이상 진행 중이 아닙니다.",
     "supportLoadFailed": "기도 후원 정보를 불러오지 못했습니다.",

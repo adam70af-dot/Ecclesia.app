@@ -105,6 +105,7 @@
     "answeredNotice": "課題を祈りが聞かれたものとしてマークしました。",
     "extendedNotice": "掲載期間を30日延長しました。",
     "publishedNotice": "課題を公開しました。",
+    "moderationNotice": "祈りの課題は承認待ちです。",
     "submitError": "課題を公開できませんでした。もう一度お試しください。",
     "inactivePrayer": "この課題は現在有効ではありません。",
     "supportLoadFailed": "祈りによる支援を読み込めませんでした。",

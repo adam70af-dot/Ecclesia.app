@@ -17,6 +17,7 @@ type PrayerRecord = {
   status: "active" | "answered";
   expires_at: string;
   language_code: string | null;
+  is_approved: boolean;
 };
 
 function getErrorMessage(error: unknown) {
@@ -73,14 +74,16 @@ async function PrayerWallData() {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   const user = authData.user;
   let currentChurchId: string | null = null;
+  let moderatedChurchIds: string[] = [];
   let churchWarning: string | null = null;
+  const isPlatformAdmin = user?.app_metadata?.role === "super_admin";
 
   if (user) {
     const { data: memberships, error: membershipsError } = await supabase
       .from("church_memberships")
-      .select("church_id, is_primary")
+      .select("church_id, is_primary, church_role")
       .eq("user_id", user.id)
-      .eq("status", "confirmed")
+      .eq("status", "approved")
       .order("is_primary", { ascending: false });
 
     if (membershipsError) {
@@ -88,6 +91,9 @@ async function PrayerWallData() {
         "Nie udało się ustalić kościoła użytkownika. Wyświetlane są tylko intencje publiczne.";
     } else {
       currentChurchId = memberships?.[0]?.church_id ?? null;
+      moderatedChurchIds = (memberships ?? [])
+        .filter((membership) => ["admin", "church_admin", "leader"].includes(membership.church_role))
+        .map((membership) => membership.church_id);
     }
   }
 
@@ -98,7 +104,7 @@ async function PrayerWallData() {
     const { data, error } = await supabase
       .from("prayers")
       .select(
-        "id, title, content, author_name, is_anonymous, created_at, prayer_count, church_id, is_public, status, expires_at, language_code",
+        "id, title, content, author_name, is_anonymous, created_at, prayer_count, church_id, is_public, status, expires_at, language_code, is_approved",
       )
       .eq("status", "active")
       .gt("expires_at", new Date().toISOString())
@@ -110,9 +116,7 @@ async function PrayerWallData() {
 
     prayers = (data ?? []).filter(
       (prayer) =>
-        prayer.is_public !== false ||
-        !prayer.church_id ||
-        prayer.church_id === currentChurchId,
+        prayer.church_id !== null || prayer.is_approved,
     );
   } catch (error) {
     console.error("Failed to fetch prayer requests.", error);
@@ -126,6 +130,22 @@ async function PrayerWallData() {
   let mySupportedPrayerIds: string[] = [];
   let ownedPrayerIds = new Set<string>();
   let prayerSupportError: string | null = null;
+  let pendingPublicPrayers: { id: string; title: string; content: string }[] = [];
+  let moderationLoadError: string | null = null;
+
+  if (isPlatformAdmin) {
+    const { data, error } = await supabase
+      .from("prayers")
+      .select("id, title, content")
+      .is("church_id", null)
+      .eq("is_approved", false)
+      .order("created_at", { ascending: false });
+    if (error) {
+      moderationLoadError = error.message;
+    } else {
+      pendingPublicPrayers = data ?? [];
+    }
+  }
 
   if (user) {
     const [
@@ -187,6 +207,10 @@ async function PrayerWallData() {
       }))}
       userId={user?.id ?? null}
       churchId={currentChurchId}
+      moderatedChurchIds={moderatedChurchIds}
+      isPlatformAdmin={isPlatformAdmin}
+      initialPendingPublicPrayers={pendingPublicPrayers}
+      moderationLoadError={moderationLoadError}
       mySupportedPrayerIds={mySupportedPrayerIds}
       prayerSupportError={prayerSupportError}
       prayerLoadError={prayerLoadError}

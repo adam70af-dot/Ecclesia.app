@@ -6,22 +6,30 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
 const source = readFileSync(new URL("../lib/teamMembershipFilters.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
+const rolesSource = readFileSync(new URL("../lib/churchRoles.ts", import.meta.url), "utf8");
+const rolesCompiled = ts.transpileModule(rolesSource, {
   compilerOptions: { module: ts.ModuleKind.ES2020 },
 }).outputText;
+const rolesUrl = `data:text/javascript;base64,${Buffer.from(rolesCompiled).toString("base64")}`;
+const compiled = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ES2020 },
+}).outputText.replace('"./churchRoles"', JSON.stringify(rolesUrl));
 const { filterPendingMembers, filterTeamLeaders, normalizePendingMembers } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
-test("team includes only confirmed leaders and admins", () => {
+test("team includes only approved leaders and admins", () => {
   const rows = [
-    { status: "confirmed", church_role: "church_admin" },
-    { status: "confirmed", church_role: "church_leader" },
-    { status: "pending", church_role: "church_leader" },
-    { status: "confirmed", church_role: "member" },
+    { status: "approved", church_role: "church_admin" },
+    { status: "approved", church_role: "leader" },
+    { status: "pending", church_role: "leader" },
+    { status: "approved", church_role: "member" },
     { status: "sympathizer", church_role: "church_admin" },
+    { status: "approved", church_role: "media_leader" },
+    { status: "approved", church_role: "admin" },
+    { status: "confirmed", church_role: "leader" },
   ];
-  assert.deepEqual(filterTeamLeaders(rows), rows.slice(0, 2));
+  assert.deepEqual(filterTeamLeaders(rows), [rows[0], rows[1], rows[5], rows[6]]);
 });
 
 test("pending list excludes confirmed members and sympathizers", () => {
@@ -44,13 +52,13 @@ test("normalizes alternate pending member fields without losing existing names",
     { id: "seven", status: "pending", display_name: "Direct", email: "direct-mail", profiles: { display_name: "Profile", email: "profile-mail" } },
     { status: "confirmed" },
   ]), [
-    { membership_id: "one", status: "pending", name: "Full", email: "mail", city: "" },
-    { membership_id: "two", status: "pending", name: "First Last", email: "email", city: "" },
-    { membership_id: "three", status: "pending", name: "Display", email: "", city: "" },
-    { membership_id: "four", status: "pending", name: "Name", email: "", city: "" },
-    { membership_id: "five", status: "pending", name: "Nowy użytkownik", email: "", city: "" },
-    { membership_id: "six", status: "pending", name: "Profile", email: "profile-mail", city: "" },
-    { membership_id: "seven", status: "pending", name: "Direct", email: "direct-mail", city: "" },
+    { membership_id: "one", status: "pending", name: "Full", email: "mail", city: "", requested_role: "" },
+    { membership_id: "two", status: "pending", name: "First Last", email: "email", city: "", requested_role: "" },
+    { membership_id: "three", status: "pending", name: "Display", email: "", city: "", requested_role: "" },
+    { membership_id: "four", status: "pending", name: "Name", email: "", city: "", requested_role: "" },
+    { membership_id: "five", status: "pending", name: "Nowy użytkownik", email: "", city: "", requested_role: "" },
+    { membership_id: "six", status: "pending", name: "Profile", email: "profile-mail", city: "", requested_role: "" },
+    { membership_id: "seven", status: "pending", name: "Direct", email: "direct-mail", city: "", requested_role: "" },
   ]);
 });
 
