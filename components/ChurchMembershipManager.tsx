@@ -22,6 +22,7 @@ export type ChurchMembership = {
   status: string;
   is_primary: boolean;
   church_role: string;
+  leader_role: string | null;
 };
 
 export type MembershipRequest = {
@@ -175,7 +176,7 @@ export function ChurchMembershipManager({
             leader_role: null,
           })),
         )
-        .select("id, user_id, church_id, status, is_primary, church_role");
+        .select("id, user_id, church_id, status, is_primary, church_role, leader_role");
 
       if (error) {
         setMembershipError(error.message);
@@ -191,6 +192,7 @@ export function ChurchMembershipManager({
             !churchIds.includes(membership.church_id) ||
             membership.status !== newStatus ||
             membership.church_role !== "member" ||
+            membership.leader_role !== null ||
             membership.is_primary,
         )
       ) {

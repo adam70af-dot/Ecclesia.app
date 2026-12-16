@@ -6,6 +6,7 @@ import {
 } from "@/components/TeamDashboard";
 import { createClient } from "@/lib/supabase/server";
 import { parseLeaderSeatUsage } from "@/lib/leaderSeatUsage";
+import { filterPendingMembers, filterTeamLeaders } from "@/lib/teamMembershipFilters";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -151,7 +152,17 @@ async function loadTeamLeaders(
     });
 
     if (!error) {
-      return (data ?? []) as TeamLeader[];
+      if (!Array.isArray(data)) {
+        throw new Error("Nieprawidłowa odpowiedź listy zespołu.");
+      }
+      const rows = data as TeamLeader[];
+      const leaders = filterTeamLeaders(rows);
+      if (leaders.length !== rows.length) {
+        console.error(
+          `Lista zespołu dla kościoła ${churchId} zawiera nieuprawnione wpisy.`,
+        );
+      }
+      return leaders;
     }
 
     console.error(
@@ -225,7 +236,17 @@ async function loadPendingMembers(
       return [];
     }
 
-    return (data ?? []) as PendingChurchMember[];
+    if (!Array.isArray(data)) {
+      throw new Error("Nieprawidłowa odpowiedź listy oczekujących członków.");
+    }
+    const rows = data as PendingChurchMember[];
+    const pending = filterPendingMembers(rows);
+    if (pending.length !== rows.length) {
+      console.error(
+        `Lista oczekujących dla kościoła ${churchId} zawiera wpisy o innym statusie.`,
+      );
+    }
+    return pending;
   } catch (error) {
     console.error(
       `Nie udało się pobrać oczekujących członków dla kościoła ${churchId}:`,

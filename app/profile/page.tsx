@@ -52,7 +52,7 @@ async function ProfileContent() {
     supabase.from("churches").select("id, name, city").order("name"),
     supabase
       .from("church_memberships")
-      .select("id, user_id, church_id, status, is_primary, church_role")
+      .select("id, user_id, church_id, status, is_primary, church_role, leader_role")
       .eq("user_id", user.id),
     supabase.rpc("get_church_membership_requests"),
   ]);
