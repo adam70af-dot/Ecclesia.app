@@ -1,12 +1,15 @@
 import {
   TeamDashboard,
   type ManagedChurch,
-  type PendingChurchMember,
   type TeamLeader,
 } from "@/components/TeamDashboard";
 import { createClient } from "@/lib/supabase/server";
 import { parseLeaderSeatUsage } from "@/lib/leaderSeatUsage";
-import { filterPendingMembers, filterTeamLeaders } from "@/lib/teamMembershipFilters";
+import {
+  filterTeamLeaders,
+  normalizePendingMembers,
+  type PendingChurchMember,
+} from "@/lib/teamMembershipFilters";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -114,7 +117,7 @@ async function TeamData() {
 
   const churchData: ManagedChurch[] = await Promise.all(
     (churches ?? []).map(async (church) => {
-      const [leaders, pendingMembers, seatUsage] = await Promise.all([
+      const [leaders, pendingResult, seatUsage] = await Promise.all([
         loadTeamLeaders(supabase, church.id),
         loadPendingMembers(supabase, church.id),
         loadLeaderSeatUsage(supabase, church.id, church.max_leader_seats),
@@ -133,7 +136,8 @@ async function TeamData() {
         maxLeaderSeats: seatUsage?.maxSeats ?? 0,
         managerRole,
         leaders,
-        pendingMembers,
+        pendingMembers: pendingResult.members,
+        pendingMembersError: pendingResult.error,
         usedLeaderSeats: seatUsage?.usedSeats ?? null,
       };
     }),
@@ -216,31 +220,26 @@ async function loadTeamLeaders(
 async function loadPendingMembers(
   supabase: ServerSupabaseClient,
   churchId: string,
-): Promise<PendingChurchMember[]> {
+): Promise<{ members: PendingChurchMember[]; error: string | null }> {
   try {
     const { data, error } = await supabase.rpc("get_church_pending_members", {
       target_church_id: churchId,
     });
 
     if (error) {
-      console.error(
-        `Nie udało się pobrać oczekujących członków dla kościoła ${churchId}:`,
-        error.message,
-      );
-      return [];
+      throw error;
     }
 
-    if (!Array.isArray(data)) {
-      throw new Error("Nieprawidłowa odpowiedź listy oczekujących członków.");
-    }
-    const rows = data as PendingChurchMember[];
-    return filterPendingMembers(rows);
+    return { members: normalizePendingMembers(data), error: null };
   } catch (error) {
     console.error(
       `Nie udało się pobrać oczekujących członków dla kościoła ${churchId}:`,
       error,
     );
-    return [];
+    return {
+      members: [],
+      error: "Nie udało się pobrać prawidłowej listy zgłoszeń. Spróbuj odświeżyć stronę.",
+    };
   }
 }
 

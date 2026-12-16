@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../lib/teamMembershipFilters.ts", import.me
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ES2020 },
 }).outputText;
-const { filterPendingMembers, filterTeamLeaders } = await import(
+const { filterPendingMembers, filterTeamLeaders, normalizePendingMembers } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
 
@@ -31,4 +31,30 @@ test("pending list excludes confirmed members and sympathizers", () => {
     { status: "sympathizer" },
   ];
   assert.deepEqual(filterPendingMembers(rows), [rows[0]]);
+});
+
+test("normalizes alternate pending member fields without losing existing names", () => {
+  assert.deepEqual(normalizePendingMembers([
+    { id: "one", status: "pending", full_name: "Full", display_name: "Display", name: "Name", user_email: "mail" },
+    { membership_id: "two", id: "other", status: "pending", first_name: "First", last_name: "Last", email: "email" },
+    { id: "three", status: "pending", display_name: "Display" },
+    { id: "four", status: "pending", name: "Name" },
+    { id: "five", status: "pending" },
+    { status: "confirmed" },
+  ]), [
+    { membership_id: "one", status: "pending", name: "Full", email: "mail", city: "" },
+    { membership_id: "two", status: "pending", name: "First Last", email: "email", city: "" },
+    { membership_id: "three", status: "pending", name: "Display", email: "", city: "" },
+    { membership_id: "four", status: "pending", name: "Name", email: "", city: "" },
+    { membership_id: "five", status: "pending", name: "Nowy użytkownik", email: "", city: "" },
+  ]);
+});
+
+test("rejects malformed or ambiguous pending membership identifiers", () => {
+  assert.throws(() => normalizePendingMembers([{ status: "pending" }]));
+  assert.throws(() => normalizePendingMembers([
+    { id: "same", status: "pending" },
+    { membership_id: "same", status: "pending" },
+  ]));
+  assert.throws(() => normalizePendingMembers([null]));
 });

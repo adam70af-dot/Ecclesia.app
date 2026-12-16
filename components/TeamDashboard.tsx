@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { MembershipBadge } from "@/components/MembershipBadge";
 import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
+import type { PendingChurchMember } from "@/lib/teamMembershipFilters";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 
@@ -20,16 +21,6 @@ export type TeamLeader = {
   status: string;
 };
 
-export type PendingChurchMember = {
-  membership_id: string;
-  user_id: string;
-  first_name: string | null;
-  last_name: string | null;
-  email: string | null;
-  city: string | null;
-  status: string;
-};
-
 export type ManagedChurch = {
   id: string;
   name: string;
@@ -39,6 +30,7 @@ export type ManagedChurch = {
   managerRole: ChurchRole;
   leaders: TeamLeader[];
   pendingMembers: PendingChurchMember[];
+  pendingMembersError: string | null;
   usedLeaderSeats: number | null;
 };
 
@@ -528,17 +520,18 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         <h3 className="font-serif text-2xl text-sage-deep">
           Nowe zgłoszenia do wspólnoty
         </h3>
-        {pendingMembers.length === 0 ? (
+        {church.pendingMembersError ? (
+          <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            {church.pendingMembersError}
+          </p>
+        ) : pendingMembers.length === 0 ? (
           <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-sage-deep/70">
             Brak osób oczekujących na potwierdzenie.
           </p>
         ) : (
           <ul className="mt-4 space-y-3">
             {pendingMembers.map((member) => {
-              const name = [member.first_name, member.last_name]
-                .map((part) => part?.trim())
-                .filter(Boolean)
-                .join(" ");
+              const name = member.name;
 
               return (
                 <li
@@ -547,7 +540,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                 >
                   <div>
                     <p className="font-medium text-sage-deep">
-                      {name || member.email?.trim() || "Użytkownik"}
+                      {name}
                     </p>
                     <p className="mt-1 text-sm text-sage-deep/70">
                       {[member.email, member.city].filter(Boolean).join(" · ")}
