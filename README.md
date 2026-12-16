@@ -116,7 +116,11 @@ Otwórz [http://localhost:3000](http://localhost:3000).
     aktualizowanie przez właściciela. Migracja ogranicza też bezpośredni odczyt
     identyfikatorów właścicieli i udostępnia bezpieczne funkcje listujące własne
     intencje.
-25. Zrestartuj serwer deweloperski po zmianie `.env.local`.
+25. Uruchom migrację
+    `supabase/migrations/20261216170000_pending_leader_approval.sql`, aby
+    administrator mógł zatwierdzać zgłoszenia jako liderów lub je odrzucać.
+    Wymaga ona wcześniejszej migracji zespołu oraz zachowuje limit stanowisk.
+26. Zrestartuj serwer deweloperski po zmianie `.env.local`.
 
 Klient przeglądarkowy i serwerowy korzystają z tych samych publicznych danych
 konfiguracyjnych. Sesja jest utrzymywana w cookies i odświeżana przez `proxy.ts`.

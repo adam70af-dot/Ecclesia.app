@@ -72,6 +72,9 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   const router = useRouter();
   const [leaders, setLeaders] = useState(church.leaders);
   const [pendingMembers, setPendingMembers] = useState(church.pendingMembers);
+  const [pendingLeaderRoles, setPendingLeaderRoles] = useState<
+    Partial<Record<string, LeaderRole>>
+  >({});
   const [usedLeaderSeats, setUsedLeaderSeats] = useState(
     church.usedLeaderSeats,
   );
@@ -175,6 +178,99 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         approvalError instanceof Error
           ? approvalError.message
           : "Nie udało się zaktualizować członkostwa.",
+      );
+    } finally {
+      setWorkingAction(null);
+    }
+  }
+
+  async function approveLeader(member: PendingChurchMember) {
+    const role = pendingLeaderRoles[member.membership_id];
+    if (!role) {
+      setError("Wybierz rolę lidera.");
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setWorkingAction(`${member.membership_id}:leader`);
+
+    try {
+      const { error: approvalError } = await createClient().rpc(
+        "approve_church_leader",
+        {
+          target_church_id: church.id,
+          target_membership_id: member.membership_id,
+          target_leader_role: role,
+        },
+      );
+
+      if (approvalError) {
+        throw new Error(approvalError.message);
+      }
+
+      setPendingMembers((current) =>
+        current.filter((item) => item.membership_id !== member.membership_id),
+      );
+      setLeaders((current) => [
+        ...current,
+        {
+          membership_id: member.membership_id,
+          user_id: member.user_id,
+          first_name: member.first_name,
+          last_name: member.last_name,
+          email: member.email,
+          church_role: "church_leader",
+          leader_role: role,
+          status: "confirmed",
+        },
+      ]);
+      setUsedLeaderSeats((current) => current + 1);
+      setNotice("Osoba została zatwierdzona jako lider.");
+      router.refresh();
+    } catch (approvalError) {
+      setError(
+        approvalError instanceof Error
+          ? approvalError.message
+          : "Nie udało się zatwierdzić lidera.",
+      );
+    } finally {
+      setWorkingAction(null);
+    }
+  }
+
+  async function rejectMember(member: PendingChurchMember) {
+    if (!window.confirm("Odrzucić zgłoszenie i usunąć przypisanie do kościoła?")) {
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setWorkingAction(`${member.membership_id}:reject`);
+
+    try {
+      const { error: rejectionError } = await createClient().rpc(
+        "reject_church_membership",
+        {
+          target_church_id: church.id,
+          target_membership_id: member.membership_id,
+        },
+      );
+
+      if (rejectionError) {
+        throw new Error(rejectionError.message);
+      }
+
+      setPendingMembers((current) =>
+        current.filter((item) => item.membership_id !== member.membership_id),
+      );
+      setNotice("Zgłoszenie zostało odrzucone.");
+      router.refresh();
+    } catch (rejectionError) {
+      setError(
+        rejectionError instanceof Error
+          ? rejectionError.message
+          : "Nie udało się odrzucić zgłoszenia.",
       );
     } finally {
       setWorkingAction(null);
@@ -507,6 +603,56 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                         ? "Zapisywanie…"
                         : "Zatwierdź jako Sympatyk"}
                     </button>
+                    {church.managerRole === "church_admin" ? (
+                      <>
+                        <select
+                          aria-label={`Rola lidera: ${name || member.email || "Użytkownik"}`}
+                          value={pendingLeaderRoles[member.membership_id] ?? ""}
+                          disabled={workingAction !== null}
+                          onChange={(event) => {
+                            const role = leaderRoles.find(
+                              (item) => item.value === event.target.value,
+                            )?.value;
+                            setPendingLeaderRoles((current) => ({
+                              ...current,
+                              [member.membership_id]: role,
+                            }));
+                          }}
+                          className="rounded-xl border border-sage/25 bg-white px-3 py-2 text-sm text-sage-deep"
+                        >
+                          <option value="">Wybierz rolę lidera</option>
+                          {leaderRoles.map((role) => (
+                            <option key={role.value} value={role.value}>
+                              {role.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={
+                            workingAction !== null ||
+                            !pendingLeaderRoles[member.membership_id] ||
+                            availableSeats <= 0
+                          }
+                          onClick={() => void approveLeader(member)}
+                          className="rounded-full bg-sage-deep px-4 py-2 text-sm font-medium text-cream hover:bg-sage disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {workingAction === `${member.membership_id}:leader`
+                            ? "Zatwierdzanie…"
+                            : "Zatwierdź jako Lider"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={workingAction !== null}
+                          onClick={() => void rejectMember(member)}
+                          className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {workingAction === `${member.membership_id}:reject`
+                            ? "Odrzucanie…"
+                            : "Odrzuć"}
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                 </li>
               );
