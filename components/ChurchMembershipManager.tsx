@@ -76,8 +76,11 @@ function getBadgeStatus(status: string): MembershipBadgeStatus | null {
   return null;
 }
 
-function getBadgeRole(role: string): MembershipBadgeRole {
-  if (role === "church_admin" || role === "church_leader") {
+function getBadgeRole(role: string, status: string): MembershipBadgeRole {
+  if (
+    status === "confirmed" &&
+    (role === "church_admin" || role === "church_leader")
+  ) {
     return role;
   }
 
@@ -116,8 +119,9 @@ export function ChurchMembershipManager({
     memberships
       .filter(
         (membership) =>
-          membership.church_role === "church_leader" ||
-          membership.church_role === "church_admin",
+          membership.status === "confirmed" &&
+          (membership.church_role === "church_leader" ||
+            membership.church_role === "church_admin"),
       )
       .map((membership) => membership.church_id),
   );
@@ -168,6 +172,7 @@ export function ChurchMembershipManager({
             status: newStatus,
             is_primary: false,
             church_role: "member",
+            leader_role: null,
           })),
         )
         .select("id, user_id, church_id, status, is_primary, church_role");
@@ -178,6 +183,23 @@ export function ChurchMembershipManager({
       }
 
       const addedMemberships = (data ?? []) as ChurchMembership[];
+      if (
+        addedMemberships.length !== churchIds.length ||
+        addedMemberships.some(
+          (membership) =>
+            membership.user_id !== userId ||
+            !churchIds.includes(membership.church_id) ||
+            membership.status !== newStatus ||
+            membership.church_role !== "member" ||
+            membership.is_primary,
+        )
+      ) {
+        setMembershipError(
+          "Nie udało się potwierdzić statusu dodanych członkostw. Odśwież stronę i sprawdź ich status.",
+        );
+        return;
+      }
+
       setMemberships((current) => [...addedMemberships, ...current]);
       setSelectedChurchIds(new Set());
       setNotice(
@@ -312,7 +334,10 @@ export function ChurchMembershipManager({
                     {badgeStatus ? (
                       <MembershipBadge
                         status={badgeStatus}
-                        role={getBadgeRole(membership.church_role)}
+                        role={getBadgeRole(
+                          membership.church_role,
+                          membership.status,
+                        )}
                       />
                     ) : (
                       <span

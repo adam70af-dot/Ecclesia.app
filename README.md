@@ -120,7 +120,10 @@ Otwórz [http://localhost:3000](http://localhost:3000).
     `supabase/migrations/20261216170000_pending_leader_approval.sql`, aby
     administrator mógł zatwierdzać zgłoszenia jako liderów lub je odrzucać.
     Wymaga ona wcześniejszej migracji zespołu oraz zachowuje limit stanowisk.
-26. Zrestartuj serwer deweloperski po zmianie `.env.local`.
+26. Uruchom migrację
+    `supabase/migrations/20261216180000_safe_membership_defaults.sql`, aby
+    wymusić bezpieczne wartości przy samodzielnym dołączaniu do kościoła.
+27. Zrestartuj serwer deweloperski po zmianie `.env.local`.
 
 Klient przeglądarkowy i serwerowy korzystają z tych samych publicznych danych
 konfiguracyjnych. Sesja jest utrzymywana w cookies i odświeżana przez `proxy.ts`.
