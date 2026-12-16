@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { MembershipBadge } from "@/components/MembershipBadge";
 import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 
 type ChurchRole = "church_admin" | "church_leader";
 type LeaderRole = "media" | "events" | "community";
@@ -71,14 +71,11 @@ export function TeamDashboard({ churches }: TeamDashboardProps) {
 
 function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   const router = useRouter();
-  const [leaders, setLeaders] = useState(church.leaders);
-  const [pendingMembers, setPendingMembers] = useState(church.pendingMembers);
+  const { leaders, pendingMembers, usedLeaderSeats } = church;
+  const [isRefreshing, startRefresh] = useTransition();
   const [pendingLeaderRoles, setPendingLeaderRoles] = useState<
     Partial<Record<string, LeaderRole>>
   >({});
-  const [usedLeaderSeats, setUsedLeaderSeats] = useState(
-    church.usedLeaderSeats,
-  );
   const [invitationEmail, setInvitationEmail] = useState("");
   const [invitationRole, setInvitationRole] = useState<LeaderRole>("media");
   const [editingMembershipId, setEditingMembershipId] = useState<string | null>(
@@ -88,6 +85,11 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   const [workingAction, setWorkingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const isWorking = workingAction !== null || isRefreshing;
+
+  function refreshTeam() {
+    startRefresh(() => router.refresh());
+  }
 
   const availableSeats =
     usedLeaderSeats === null ? null : church.maxLeaderSeats - usedLeaderSeats;
@@ -125,10 +127,9 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(result.error ?? "Nie udało się wysłać zaproszenia.");
       }
 
-      setUsedLeaderSeats((current) => (current === null ? null : current + 1));
       setInvitationEmail("");
       setNotice(result.message ?? "Zaproszenie zostało wysłane.");
-      router.refresh();
+      refreshTeam();
     } catch (inviteError) {
       setError(
         inviteError instanceof Error
@@ -163,18 +164,12 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(approvalError.message);
       }
 
-      setPendingMembers((current) =>
-        current.filter(
-          (pendingMember) =>
-            pendingMember.membership_id !== member.membership_id,
-        ),
-      );
       setNotice(
         status === "confirmed"
           ? "Członkostwo zostało potwierdzone."
           : "Osoba została zatwierdzona jako sympatyk.",
       );
-      router.refresh();
+      refreshTeam();
     } catch (approvalError) {
       setError(
         approvalError instanceof Error
@@ -211,25 +206,8 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(approvalError.message);
       }
 
-      setPendingMembers((current) =>
-        current.filter((item) => item.membership_id !== member.membership_id),
-      );
-      setLeaders((current) => [
-        ...current,
-        {
-          membership_id: member.membership_id,
-          user_id: member.user_id,
-          first_name: member.first_name,
-          last_name: member.last_name,
-          email: member.email,
-          church_role: "church_leader",
-          leader_role: role,
-          status: "confirmed",
-        },
-      ]);
-      setUsedLeaderSeats((current) => (current === null ? null : current + 1));
       setNotice("Osoba została zatwierdzona jako lider.");
-      router.refresh();
+      refreshTeam();
     } catch (approvalError) {
       setError(
         approvalError instanceof Error
@@ -263,11 +241,8 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(rejectionError.message);
       }
 
-      setPendingMembers((current) =>
-        current.filter((item) => item.membership_id !== member.membership_id),
-      );
       setNotice("Zgłoszenie zostało odrzucone.");
-      router.refresh();
+      refreshTeam();
     } catch (rejectionError) {
       setError(
         rejectionError instanceof Error
@@ -298,16 +273,9 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(roleError.message);
       }
 
-      setLeaders((current) =>
-        current.map((item) =>
-          item.membership_id === leader.membership_id
-            ? { ...item, leader_role: editedRole }
-            : item,
-        ),
-      );
       setEditingMembershipId(null);
       setNotice("Rola lidera została zaktualizowana.");
-      router.refresh();
+      refreshTeam();
     } catch (roleError) {
       setError(
         roleError instanceof Error
@@ -337,14 +305,8 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(demotionError.message);
       }
 
-      setLeaders((current) =>
-        current.filter((item) => item.membership_id !== leader.membership_id),
-      );
-      setUsedLeaderSeats((current) =>
-        current === null ? null : Math.max(0, current - 1),
-      );
       setNotice("Lider został przeniesiony do grona członków.");
-      router.refresh();
+      refreshTeam();
     } catch (demotionError) {
       setError(
         demotionError instanceof Error
@@ -499,7 +461,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                                 <>
                                   <button
                                     type="button"
-                                    disabled={workingAction !== null}
+                                    disabled={isWorking}
                                     onClick={() => void saveLeaderRole(leader)}
                                     className="rounded-full bg-sage-deep px-3 py-2 text-xs font-medium text-cream disabled:opacity-60"
                                   >
@@ -509,7 +471,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                                   </button>
                                   <button
                                     type="button"
-                                    disabled={workingAction !== null}
+                                    disabled={isWorking}
                                     onClick={() =>
                                       setEditingMembershipId(null)
                                     }
@@ -522,7 +484,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                                 <>
                                   <button
                                     type="button"
-                                    disabled={workingAction !== null}
+                                    disabled={isWorking}
                                     onClick={() => {
                                       setEditedRole(leader.leader_role ?? "media");
                                       setEditingMembershipId(
@@ -535,7 +497,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                                   </button>
                                   <button
                                     type="button"
-                                    disabled={workingAction !== null}
+                                    disabled={isWorking}
                                     onClick={() => void demoteLeader(leader)}
                                     className="rounded-full border border-red-200 px-3 py-2 text-xs font-medium text-red-800 hover:bg-red-50 disabled:opacity-60"
                                   >
@@ -597,7 +559,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      disabled={workingAction !== null}
+                      disabled={isWorking}
                       onClick={() => void approveMember(member, "confirmed")}
                       className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
                     >
@@ -607,7 +569,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                     </button>
                     <button
                       type="button"
-                      disabled={workingAction !== null}
+                      disabled={isWorking}
                       onClick={() => void approveMember(member, "visitor")}
                       className="rounded-full border border-sage/25 px-4 py-2 text-sm font-medium text-sage-deep hover:bg-cream disabled:cursor-not-allowed disabled:opacity-60"
                     >
@@ -620,7 +582,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                         <select
                           aria-label={`Rola lidera: ${name || member.email || "Użytkownik"}`}
                           value={pendingLeaderRoles[member.membership_id] ?? ""}
-                          disabled={workingAction !== null}
+                          disabled={isWorking}
                           onChange={(event) => {
                             const role = leaderRoles.find(
                               (item) => item.value === event.target.value,
@@ -642,7 +604,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                         <button
                           type="button"
                           disabled={
-                            workingAction !== null ||
+                            isWorking ||
                             !pendingLeaderRoles[member.membership_id] ||
                             availableSeats === null ||
                             availableSeats <= 0
@@ -656,7 +618,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                         </button>
                         <button
                           type="button"
-                          disabled={workingAction !== null}
+                          disabled={isWorking}
                           onClick={() => void rejectMember(member)}
                           className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
@@ -729,7 +691,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
             <button
               type="submit"
               disabled={
-                workingAction !== null ||
+                isWorking ||
                 availableSeats === null ||
                 availableSeats <= 0
               }

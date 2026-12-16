@@ -156,13 +156,7 @@ async function loadTeamLeaders(
         throw new Error("Nieprawidłowa odpowiedź listy zespołu.");
       }
       const rows = data as TeamLeader[];
-      const leaders = filterTeamLeaders(rows);
-      if (leaders.length !== rows.length) {
-        console.error(
-          `Lista zespołu dla kościoła ${churchId} zawiera nieuprawnione wpisy.`,
-        );
-      }
-      return leaders;
+      return filterTeamLeaders(rows);
     }
 
     console.error(
@@ -240,13 +234,7 @@ async function loadPendingMembers(
       throw new Error("Nieprawidłowa odpowiedź listy oczekujących członków.");
     }
     const rows = data as PendingChurchMember[];
-    const pending = filterPendingMembers(rows);
-    if (pending.length !== rows.length) {
-      console.error(
-        `Lista oczekujących dla kościoła ${churchId} zawiera wpisy o innym statusie.`,
-      );
-    }
-    return pending;
+    return filterPendingMembers(rows);
   } catch (error) {
     console.error(
       `Nie udało się pobrać oczekujących członków dla kościoła ${churchId}:`,
