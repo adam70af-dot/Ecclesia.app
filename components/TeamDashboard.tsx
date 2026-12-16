@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { MembershipBadge } from "@/components/MembershipBadge";
+import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
@@ -38,7 +39,7 @@ export type ManagedChurch = {
   managerRole: ChurchRole;
   leaders: TeamLeader[];
   pendingMembers: PendingChurchMember[];
-  usedLeaderSeats: number;
+  usedLeaderSeats: number | null;
 };
 
 type TeamDashboardProps = {
@@ -88,11 +89,12 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const availableSeats = church.maxLeaderSeats - usedLeaderSeats;
+  const availableSeats =
+    usedLeaderSeats === null ? null : church.maxLeaderSeats - usedLeaderSeats;
   const seatUsagePercent =
-    church.maxLeaderSeats > 0
-      ? Math.min((usedLeaderSeats / church.maxLeaderSeats) * 100, 100)
-      : 100;
+    usedLeaderSeats === null
+      ? 0
+      : getSeatUsagePercentage(usedLeaderSeats, church.maxLeaderSeats);
   const planLabel =
     planLabels[(church.planTier ?? "").toLowerCase()] ??
     church.planTier ??
@@ -123,7 +125,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
         throw new Error(result.error ?? "Nie udało się wysłać zaproszenia.");
       }
 
-      setUsedLeaderSeats((current) => current + 1);
+      setUsedLeaderSeats((current) => (current === null ? null : current + 1));
       setInvitationEmail("");
       setNotice(result.message ?? "Zaproszenie zostało wysłane.");
       router.refresh();
@@ -225,7 +227,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
           status: "confirmed",
         },
       ]);
-      setUsedLeaderSeats((current) => current + 1);
+      setUsedLeaderSeats((current) => (current === null ? null : current + 1));
       setNotice("Osoba została zatwierdzona jako lider.");
       router.refresh();
     } catch (approvalError) {
@@ -338,7 +340,9 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       setLeaders((current) =>
         current.filter((item) => item.membership_id !== leader.membership_id),
       );
-      setUsedLeaderSeats((current) => Math.max(0, current - 1));
+      setUsedLeaderSeats((current) =>
+        current === null ? null : Math.max(0, current - 1),
+      );
       setNotice("Lider został przeniesiony do grona członków.");
       router.refresh();
     } catch (demotionError) {
@@ -373,30 +377,38 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
           <h3 className="font-serif text-xl text-sage-deep">
             Stanowiska liderów
           </h3>
-          <p className="text-sm text-sage-deep/75">
-            Wykorzystano {usedLeaderSeats} z {church.maxLeaderSeats} dostępnych
-            stanowisk liderów w Pakiecie {planLabel}.
-          </p>
+          {usedLeaderSeats === null ? (
+            <p className="text-sm text-red-800" role="alert">
+              Nie udało się pobrać wykorzystania stanowisk liderów. Odśwież stronę.
+            </p>
+          ) : (
+            <p className="text-sm text-sage-deep/75">
+              Wykorzystano {usedLeaderSeats} z {church.maxLeaderSeats} dostępnych
+              stanowisk liderów w Pakiecie {planLabel}.
+            </p>
+          )}
         </div>
-        <div
-          className="mt-4 h-3 overflow-hidden rounded-full bg-sage/10"
-          role="progressbar"
-          aria-label="Wykorzystanie stanowisk liderów"
-          aria-valuemin={0}
-          aria-valuemax={church.maxLeaderSeats}
-          aria-valuenow={Math.min(usedLeaderSeats, church.maxLeaderSeats)}
-        >
+        {usedLeaderSeats !== null ? (
           <div
-            className="h-full rounded-full bg-emerald-600 transition-[width]"
-            style={{ width: `${seatUsagePercent}%` }}
-          />
-        </div>
+            className="mt-4 h-3 overflow-hidden rounded-full bg-sage/10"
+            role="progressbar"
+            aria-label="Wykorzystanie stanowisk liderów"
+            aria-valuemin={0}
+            aria-valuemax={church.maxLeaderSeats}
+            aria-valuenow={Math.min(usedLeaderSeats, church.maxLeaderSeats)}
+          >
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-[width]"
+              style={{ width: `${seatUsagePercent}%` }}
+            />
+          </div>
+        ) : null}
         <p className="mt-2 text-xs text-sage-deep/60">
           Oczekujące zaproszenia również rezerwują stanowisko.
         </p>
       </section>
 
-      {availableSeats <= 1 ? (
+      {availableSeats !== null && availableSeats <= 1 ? (
         <aside className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-950">
           <h3 className="font-medium">
             Potrzebujesz więcej stanowisk dla nowych służb? Dokup paczkę +3
@@ -632,6 +644,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                           disabled={
                             workingAction !== null ||
                             !pendingLeaderRoles[member.membership_id] ||
+                            availableSeats === null ||
                             availableSeats <= 0
                           }
                           onClick={() => void approveLeader(member)}
@@ -715,12 +728,18 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
             </div>
             <button
               type="submit"
-              disabled={workingAction !== null || availableSeats <= 0}
+              disabled={
+                workingAction !== null ||
+                availableSeats === null ||
+                availableSeats <= 0
+              }
               className="rounded-full bg-sage-deep px-5 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
             >
               {workingAction === "invite"
                 ? "Wysyłanie…"
-                : availableSeats <= 0
+                : availableSeats === null
+                  ? "Stanowiska niedostępne"
+                  : availableSeats <= 0
                   ? "Brak wolnych stanowisk"
                   : "Wyślij zaproszenie"}
             </button>

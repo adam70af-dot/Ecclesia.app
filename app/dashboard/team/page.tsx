@@ -5,6 +5,7 @@ import {
   type TeamLeader,
 } from "@/components/TeamDashboard";
 import { createClient } from "@/lib/supabase/server";
+import { parseLeaderSeatUsage } from "@/lib/leaderSeatUsage";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -112,10 +113,10 @@ async function TeamData() {
 
   const churchData: ManagedChurch[] = await Promise.all(
     (churches ?? []).map(async (church) => {
-      const [leaders, pendingMembers, usedLeaderSeats] = await Promise.all([
+      const [leaders, pendingMembers, seatUsage] = await Promise.all([
         loadTeamLeaders(supabase, church.id),
         loadPendingMembers(supabase, church.id),
-        loadLeaderSeatUsage(supabase, church.id),
+        loadLeaderSeatUsage(supabase, church.id, church.max_leader_seats),
       ]);
 
       const managerRole =
@@ -128,11 +129,11 @@ async function TeamData() {
         name: church.name,
         city: church.city,
         planTier: church.plan_tier,
-        maxLeaderSeats: Number(church.max_leader_seats ?? 0),
+        maxLeaderSeats: seatUsage?.maxSeats ?? 0,
         managerRole,
         leaders,
         pendingMembers,
-        usedLeaderSeats,
+        usedLeaderSeats: seatUsage?.usedSeats ?? null,
       };
     }),
   );
@@ -237,7 +238,8 @@ async function loadPendingMembers(
 async function loadLeaderSeatUsage(
   supabase: ServerSupabaseClient,
   churchId: string,
-): Promise<number> {
+  configuredMaxSeats: unknown,
+): Promise<{ usedSeats: number; maxSeats: number } | null> {
   try {
     const { data, error } = await supabase.rpc(
       "get_church_leader_seat_usage",
@@ -249,16 +251,16 @@ async function loadLeaderSeatUsage(
         `Nie udało się pobrać wykorzystania miejsc dla kościoła ${churchId}:`,
         error.message,
       );
-      return 0;
+      return null;
     }
 
-    return Number(data ?? 0);
+    return parseLeaderSeatUsage(data, configuredMaxSeats);
   } catch (error) {
     console.error(
       `Nie udało się pobrać wykorzystania miejsc dla kościoła ${churchId}:`,
       error,
     );
-    return 0;
+    return null;
   }
 }
 
