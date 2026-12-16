@@ -336,6 +336,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
               <tbody className="divide-y divide-sage/10">
                 {leaders.map((leader) => {
                   const name = [leader.first_name, leader.last_name]
+                    .map((part) => part?.trim())
                     .filter(Boolean)
                     .join(" ");
                   const currentRoleLabel =
@@ -346,13 +347,13 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                           )?.label ?? "Lider";
 
                   return (
-                    <tr key={leader.membership_id}>
+                    <tr key={leader.membership_id || leader.user_id}>
                       <td className="px-4 py-4">
                         <p className="font-medium text-sage-deep">
-                          {name || "Użytkownik"}
+                          {name || leader.email?.trim() || "Użytkownik"}
                         </p>
                         <p className="mt-1 text-xs text-sage-deep/65">
-                          {leader.email ?? "Brak adresu e-mail"}
+                          {leader.email?.trim() || "Brak adresu e-mail"}
                         </p>
                       </td>
                       <td className="px-4 py-4 text-sage-deep/80">
@@ -465,6 +466,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
           <ul className="mt-4 space-y-3">
             {pendingMembers.map((member) => {
               const name = [member.first_name, member.last_name]
+                .map((part) => part?.trim())
                 .filter(Boolean)
                 .join(" ");
 
@@ -475,7 +477,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
                 >
                   <div>
                     <p className="font-medium text-sage-deep">
-                      {name || "Użytkownik"}
+                      {name || member.email?.trim() || "Użytkownik"}
                     </p>
                     <p className="mt-1 text-sm text-sage-deep/70">
                       {[member.email, member.city].filter(Boolean).join(" · ")}

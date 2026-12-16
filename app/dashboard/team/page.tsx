@@ -167,7 +167,9 @@ async function loadTeamLeaders(
   try {
     const { data, error } = await supabase
       .from("church_memberships")
-      .select("*, profiles(first_name, last_name)")
+      .select(
+        "id, user_id, church_role, leader_role, status, profiles(first_name, last_name)",
+      )
       .eq("church_id", churchId)
       .eq("status", "confirmed")
       .in("church_role", ["church_admin", "church_leader"]);

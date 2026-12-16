@@ -4,7 +4,6 @@ import { io } from "next/cache";
 import { type FormEvent, use, useEffect, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
-import { LanguageFlag } from "@/components/LanguageFlag";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { createClient } from "@/lib/supabase/client";
 import { getLanguage, languages } from "@/lib/languages";
@@ -720,11 +719,9 @@ export function PrayerWall({
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/10 px-3 py-1 text-xs font-medium text-sage-deep">
-                        {prayerLanguage ? (
-                          <LanguageFlag code={prayerLanguage.code} />
-                        ) : (
-                          <span aria-hidden="true">🌐</span>
-                        )}
+                        <span aria-hidden="true">
+                          {prayerLanguage?.flag ?? "🌐"}
+                        </span>
                         {prayerLanguage?.label ?? languageCode}
                       </span>
                     </div>
