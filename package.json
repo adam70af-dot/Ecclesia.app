@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:link": "supabase link --project-ref lnwjvsxdadgpdqklnadj",
+    "db:migration:new": "supabase migration new",
+    "db:migration:list": "supabase migration list --remote=lnwjvsxdadgpdqklnadj",
+    "db:push:dry-run": "supabase db push --remote=lnwjvsxdadgpdqklnadj --dry-run",
+    "db:push": "supabase db push --remote=lnwjvsxdadgpdqklnadj",
+    "db:deploy": "npm run db:push && npm run db:types",
+    "db:types": "supabase gen types --lang=typescript --schema=public --remote=lnwjvsxdadgpdqklnadj > lib/database.types.ts.tmp && node -e \"require('node:fs').renameSync('lib/database.types.ts.tmp','lib/database.types.ts')\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -22,6 +29,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

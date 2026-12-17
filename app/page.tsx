@@ -94,12 +94,6 @@ export default function Home() {
         </ul>
       </section>
 
-      <footer className="border-t border-sage/15 bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-sage-deep/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>{t("landing.footer")}</p>
-          <p>© ecclesia.app</p>
-        </div>
-      </footer>
     </main>
   );
 }

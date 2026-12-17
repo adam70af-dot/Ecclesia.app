@@ -16,7 +16,81 @@ npm run dev
 
 Otwórz [http://localhost:3000](http://localhost:3000).
 
+## Workflow Supabase CLI
+
+CLI jest zainstalowane lokalnie jako zależność deweloperska. Jednorazowo
+zaloguj się w swoim terminalu (token wpisuj wyłącznie w lokalnym promptcie,
+nigdy w czacie), a następnie połącz projekt:
+
+```powershell
+npx supabase login
+npm run db:link
+```
+
+Nowe zmiany schematu twórz jako migracje, przeglądaj plan przed wdrożeniem,
+a po wdrożeniu odświeżaj typy:
+
+```powershell
+npm run db:migration:new -- add_feature_name
+npm run db:migration:list
+npm run db:push:dry-run
+npm run db:deploy
+```
+
+`db:deploy` uruchamia interaktywne `db push`, a po jego powodzeniu generuje
+`lib/database.types.ts` z połączonej bazy. Wygenerowany plik należy dodać do
+commita. Workflow GitHub Actions `Supabase migrations` działa wyłącznie po
+ręcznym uruchomieniu: domyślnie listuje i pokazuje plan, a migracje wdraża
+dopiero po zaznaczeniu `Apply the reviewed pending migrations`. Generuje też
+typy jako artefakt do pobrania. W ustawieniach repozytorium dodaj sekrety
+`SUPABASE_ACCESS_TOKEN` i `SUPABASE_DB_PASSWORD`; nie umieszczaj ich w plikach
+repozytorium ani w czacie.
+
+**Punkt odniesienia produkcji (2026-12-17):** 29 istniejących migracji SQL
+zostało oznaczonych w historii CLI jako zastosowane, po potwierdzeniu ich
+ręcznego wykonania w Supabase. Operacja `migration repair` zmieniła wyłącznie
+historię — nie uruchomiła ponownie SQL. `db:push:dry-run` potwierdził, że
+produkcja jest aktualna. Dla innego lub nowego projektu nie powtarzaj tego
+oznaczenia w ciemno: najpierw porównaj `db:migration:list` z rzeczywistym
+stanem bazy.
+
+## Strefa Dzieci
+
+Schemat Strefy Dzieci jest zarządzany przez migrację
+`supabase/migrations/20261217091944_add_kids_zone_schema.sql`. Wdrażaj ją i
+odświeżaj typy zgodnie z workflow Supabase CLI opisanym wyżej. Profile dzieci
+są podprofilami konta rodzica, a nie osobnymi kontami logowania. RLS ogranicza
+dostęp do profili i zapisanych prac do właściciela konta, a aktywne szablony są
+publiczne, aby dzieci mogły kolorować bez logowania. Goście mogą pobierać
+kolorowanki z edytora jako PNG. Publiczna strona jest dostępna pod adresem
+`/kid-zone`; zarządzanie profilami, zapis prac na koncie i widoczny przycisk
+pobrania PDF wymagają logowania. Ponieważ pliki SVG muszą być
+dostarczone do przeglądarki do kolorowania, adresy plików w `public/` są
+publiczne — ukrycie przycisku pobierania nie blokuje dostępu do pliku przez
+bezpośredni adres. Umieszczaj pliki SVG/PNG/PDF w `public/kids/coloring/`;
+formaty szablonów to SVG i PNG, a ścieżkę PDF zapisuj w
+`coloring_pages.print_file_path`.
+Wpisy mają `release_date` ustawione na poniedziałek; polityka RLS udostępnia
+je automatycznie od tej daty według strefy `Europe/Warsaw`. Przygotowana
+zawartość obejmuje tygodnie od 14 i 21 grudnia 2026 r. Każda z dwóch historii
+w danym tygodniu ma poziom łatwy i trudny oraz własną paletę `suggested_colors`.
+Edytor pokazuje stałe 12 kolorów podstawowych oraz 12 kolorów specjalnych
+dopasowanych do historii; narzędzie gumki przywraca oryginalny rysunek pod
+pociągnięciem, nie usuwając wydrukowanych konturów.
+Kolejne tygodnie wymagają wcześniejszego dodania nowych ilustracji i wpisów do
+kolejki — aplikacja nie generuje samodzielnie nowych obrazów przez zewnętrzne
+API. Każda nowa kolorowanka biblijna powinna mieć zamknięte kontury
+kolorowalnych pól, połączone końce łuków oraz wyraźną linię oddzielającą
+niebo od wody. Linia stopki powinna łączyć się z ramką. Stopka zawiera
+„Wygenerowane przez AI” po lewej i „ecclesia.app” po prawej; wersje PNG i PDF
+muszą mieć ten sam układ. Przed publikacją sprawdź wypełnianie kliknięciem
+reprezentatywnych pól.
+
 ## Konfiguracja Supabase
+
+Poniższe kroki SQL Editor opisują wcześniejszą, ręczną konfigurację. Jeśli
+migracja była już wykonana na tym projekcie, nie uruchamiaj jej ponownie;
+najpierw porównaj ją ze zdalną historią CLI opisaną wyżej.
 
 1. Utwórz projekt w Supabase.
 2. Skopiuj `.env.example` do `.env.local`.
@@ -123,7 +197,10 @@ Otwórz [http://localhost:3000](http://localhost:3000).
 26. Uruchom migrację
     `supabase/migrations/20261216180000_safe_membership_defaults.sql`, aby
     wymusić bezpieczne wartości przy samodzielnym dołączaniu do kościoła.
-27. Zrestartuj serwer deweloperski po zmianie `.env.local`.
+27. Uruchom migrację
+    `supabase/migrations/20261217000000_profile_terms_acceptance.sql`, aby
+    dodać do profilu pola daty akceptacji regulaminu i jego wersji.
+28. Zrestartuj serwer deweloperski po zmianie `.env.local`.
 
 Klient przeglądarkowy i serwerowy korzystają z tych samych publicznych danych
 konfiguracyjnych. Sesja jest utrzymywana w cookies i odświeżana przez `proxy.ts`.

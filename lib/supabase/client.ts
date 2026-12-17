@@ -1,6 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import type { Database } from "@/lib/database.types";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
 export function createClient() {
@@ -12,5 +13,5 @@ export function createClient() {
     );
   }
 
-  return createBrowserClient(env.url, env.key);
+  return createBrowserClient<Database>(env.url, env.key);
 }

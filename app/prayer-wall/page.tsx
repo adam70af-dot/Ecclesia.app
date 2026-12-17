@@ -13,9 +13,9 @@ type PrayerRecord = {
   created_at: string;
   prayer_count: number | null;
   church_id: string | null;
-  is_public: boolean;
-  status: "active" | "answered";
-  expires_at: string;
+  is_public: boolean | null;
+  status: string | null;
+  expires_at: string | null;
   language_code: string | null;
   is_approved: boolean;
 };
@@ -181,7 +181,7 @@ async function PrayerWallData() {
     } else {
       mySupportedPrayerIds = (prayerSupports ?? []).map(
         (support) => support.prayer_request_id,
-      );
+      ).filter((prayerId): prayerId is string => prayerId !== null);
     }
 
     if (ownedPrayersError) {
@@ -202,6 +202,9 @@ async function PrayerWallData() {
       initialPrayers={(prayers ?? []).map((prayer) => ({
         ...prayer,
         prayer_count: prayer.prayer_count ?? 0,
+        is_public: prayer.is_public ?? false,
+        status: prayer.status === "answered" ? "answered" : "active",
+        expires_at: prayer.expires_at ?? "",
         language_code: prayer.language_code?.trim() || "pl",
         is_owner: ownedPrayerIds.has(prayer.id),
       }))}

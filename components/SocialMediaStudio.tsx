@@ -3,9 +3,11 @@
 import { createClient } from "@/lib/supabase/client";
 import { SocialPostGraphicPreview } from "@/components/SocialPostGraphicPreview";
 import { formatEventDateTime } from "@/lib/formatEventDateTime";
+import type { Database } from "@/lib/database.types";
 import { type FormEvent, useMemo, useState } from "react";
 
-type SourceType = "event" | "verse" | "announcement";
+const sourceTypes = ["event", "verse", "announcement"] as const;
+type SourceType = (typeof sourceTypes)[number];
 type PostStatus = "draft" | "published";
 
 export type SocialMediaChurch = {
@@ -51,13 +53,15 @@ export type SocialMediaPost = {
   published_at: string | null;
 };
 
-type SocialMediaPostRecord = Partial<SocialMediaPost> &
-  Pick<SocialMediaPost, "id" | "church_id">;
+type SocialMediaPostRecord = Omit<
+  Database["public"]["Tables"]["social_media_posts"]["Row"],
+  "church_id"
+> & { church_id: string };
 
 type SocialMediaStudioProps = {
   churches: SocialMediaChurch[];
   events: SocialMediaEvent[];
-  initialPosts: SocialMediaPost[];
+  initialPosts: SocialMediaPostRecord[];
 };
 
 const fieldClassName =
@@ -86,19 +90,18 @@ function getInstagramPostContent(post: SocialMediaPost) {
 function normalizeSocialMediaPost(
   post: SocialMediaPostRecord,
 ): SocialMediaPost {
-  const sourceTitle =
-    post.source_title ??
-    post.visual_title ??
-    post.suggested_image_text ??
-    "Post wspólnoty";
+  const sourceTitle = post.source_title ?? post.suggested_image_text ?? "Post wspólnoty";
   const facebookContent = post.facebook_content ?? post.content_fb ?? "";
   const instagramContent = post.instagram_content ?? post.content_ig ?? "";
+  const hashtags = post.hashtags?.trim();
+  const sourceType =
+    sourceTypes.find((type) => type === post.source_type) ?? "announcement";
 
   return {
     id: post.id,
     church_id: post.church_id,
     created_by: post.created_by ?? "",
-    source_type: post.source_type ?? "announcement",
+    source_type: sourceType,
     source_title: sourceTitle,
     source_content: post.source_content ?? facebookContent,
     source_event_id: post.source_event_id ?? post.event_id ?? null,
@@ -108,10 +111,10 @@ function normalizeSocialMediaPost(
     instagram_content: instagramContent,
     content_fb: post.content_fb ?? facebookContent,
     content_ig: post.content_ig ?? instagramContent,
-    hashtags: Array.isArray(post.hashtags) ? post.hashtags : [],
+    hashtags: hashtags ? hashtags.split(/\s+/) : [],
     suggested_image_text: post.suggested_image_text ?? sourceTitle,
-    visual_title: post.visual_title ?? sourceTitle,
-    status: post.status ?? "draft",
+    visual_title: sourceTitle,
+    status: post.status === "published" ? "published" : "draft",
     created_at: post.created_at ?? "",
     published_at: post.published_at ?? null,
   };

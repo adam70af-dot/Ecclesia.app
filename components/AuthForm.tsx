@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/client";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { getLanguage, SUPPORTED_LANGUAGES, type LanguageCode } from "@/lib/languages";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/context/LanguageContext";
+import { TERMS_VERSION } from "@/lib/terms";
 
 type Mode = "login" | "signup";
 
@@ -16,14 +17,14 @@ export function AuthForm({
   initialMode?: Mode;
 }) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { currentLanguage, setCurrentLanguage, t } = useLanguage();
   const configured = getSupabasePublicEnv() !== null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [preferredLanguage, setPreferredLanguage] = useState<LanguageCode>("PL");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const isLogin = initialMode === "login";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,6 +34,11 @@ export function AuthForm({
 
     if (!configured) {
       setError(t("auth.configurationError"));
+      return;
+    }
+
+    if (!isLogin && !acceptedTerms) {
+      setError("Aby utworzyć konto, zaakceptuj Regulamin oraz Politykę Prywatności.");
       return;
     }
 
@@ -57,12 +63,17 @@ export function AuthForm({
         return;
       }
 
+      const acceptedTermsAt = new Date().toISOString();
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: { preferred_language: preferredLanguage },
+          data: {
+            preferred_language: currentLanguage,
+            accepted_terms_at: acceptedTermsAt,
+            terms_version: TERMS_VERSION,
+          },
         },
       });
 
@@ -72,10 +83,19 @@ export function AuthForm({
       }
 
       if (data.session) {
-        await supabase.from("profiles").upsert(
-          { id: data.session.user.id, preferred_language: preferredLanguage },
+        const { error: profileError } = await supabase.from("profiles").upsert(
+          {
+            id: data.session.user.id,
+            preferred_language: currentLanguage,
+            accepted_terms_at: acceptedTermsAt,
+            terms_version: TERMS_VERSION,
+          },
           { onConflict: "id" },
         );
+        if (profileError) {
+          setError(profileError.message);
+          return;
+        }
         router.push("/");
         router.refresh();
         return;
@@ -153,21 +173,60 @@ export function AuthForm({
             <label htmlFor="preferred-language" className="mb-1 block text-sm font-medium text-sage-deep">
               {t("auth.preferredLanguageLabel")}
             </label>
-            <select
+            <LanguagePicker
               id="preferred-language"
-              value={preferredLanguage}
-              onChange={(event) =>
-                setPreferredLanguage(getLanguage(event.target.value).code)
-              }
-              className="w-full rounded-2xl border border-sage/25 bg-white px-4 py-3 text-sage-deep outline-none ring-sage/40 focus:ring-2"
-            >
-              {SUPPORTED_LANGUAGES.map((language) => (
-                <option key={language.code} value={language.code}>
-                  {language.flag} {language.code.toUpperCase()} — {language.name}
-                </option>
-              ))}
-            </select>
+              value={currentLanguage}
+              label={t("auth.preferredLanguageLabel")}
+              onChange={setCurrentLanguage}
+            />
           </div>
+        ) : null}
+        {!isLogin ? (
+          <label
+            htmlFor="accept-terms"
+            className="flex items-start gap-3 text-sm leading-6 text-sage-deep/80"
+          >
+            <input
+              id="accept-terms"
+              name="accept-terms"
+              type="checkbox"
+              required
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              className="mt-1 size-4 shrink-0 accent-sage-deep"
+            />
+            <span>
+              {t("auth.termsConsent")
+                .split(/(\{terms\}|\{privacy\})/g)
+                .map((part, index) => {
+                  if (part === "{terms}") {
+                    return (
+                      <Link
+                        key={`terms-${index}`}
+                        href="/regulamin"
+                        className="font-medium text-sage-deep underline underline-offset-2"
+                      >
+                        {t("legal.termsLink")}
+                      </Link>
+                    );
+                  }
+
+                  if (part === "{privacy}") {
+                    return (
+                      <Link
+                        key={`privacy-${index}`}
+                        href="/polityka-prywatnosci"
+                        className="font-medium text-sage-deep underline underline-offset-2"
+                      >
+                        {t("legal.privacyLink")}
+                      </Link>
+                    );
+                  }
+
+                  return part;
+                })}
+            </span>
+          </label>
         ) : null}
 
         {error ? (
@@ -183,7 +242,7 @@ export function AuthForm({
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || (!isLogin && !acceptedTerms)}
           className="w-full rounded-full bg-sage-deep px-4 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending

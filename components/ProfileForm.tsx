@@ -4,8 +4,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { getLanguage, languages, type LanguageCode } from "@/lib/languages";
-import { LanguageFlag } from "@/components/LanguageFlag";
+import { getLanguage, type LanguageCode } from "@/lib/languages";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/context/LanguageContext";
 
 export type ProfileFormValues = {
@@ -311,23 +311,14 @@ export function ProfileForm({
         <label htmlFor="preferred-language-profile" className="mb-1 block text-sm font-medium text-sage-deep">
           Preferowany język aplikacji
         </label>
-        <select
+        <LanguagePicker
           id="preferred-language-profile"
+          label="Preferowany język aplikacji"
           value={currentProfile.preferred_language}
-          onChange={(event) =>
-            updateField("preferred_language", event.target.value as LanguageCode)
+          onChange={(language) =>
+            updateField("preferred_language", language)
           }
-          className={inputClassName}
-        >
-          {languages.map((language) => (
-            <option key={language.code} value={language.code}>
-              <span className="inline-flex items-center gap-2">
-                <LanguageFlag code={language.code} />
-                {language.label}
-              </span>
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div>

@@ -4,6 +4,7 @@ import {
   type MembershipRequest,
 } from "@/components/ChurchMembershipManager";
 import { ProfileForm } from "@/components/ProfileForm";
+import { getLanguage } from "@/lib/languages";
 import { createClient } from "@/lib/supabase/server";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -97,7 +98,7 @@ async function ProfileContent() {
           show_birthday_in_church: profile?.show_birthday_in_church ?? false,
           show_anniversaries_in_church:
             profile?.show_anniversaries_in_church ?? false,
-          preferred_language: profile?.preferred_language ?? "PL",
+          preferred_language: getLanguage(profile?.preferred_language).code,
         }}
       />
       <ChurchMembershipManager

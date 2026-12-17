@@ -1,0 +1,52 @@
+name: Supabase migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: Apply the reviewed pending migrations to the linked database
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-migrations-production
+  cancel-in-progress: false
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: List remote migration history
+        run: npx supabase migration list --remote=lnwjvsxdadgpdqklnadj --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Preview pending migrations
+        run: npx supabase db push --remote=lnwjvsxdadgpdqklnadj --dry-run --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Apply pending migrations
+        if: ${{ inputs.apply_migrations }}
+        run: npx supabase db push --remote=lnwjvsxdadgpdqklnadj --yes --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Generate TypeScript database types
+        run: npm run db:types
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supabase-database-types
+          path: lib/database.types.ts
+          if-no-files-found: error

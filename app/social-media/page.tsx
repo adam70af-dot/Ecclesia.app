@@ -2,7 +2,6 @@ import {
   SocialMediaStudio,
   type SocialMediaChurch,
   type SocialMediaEvent,
-  type SocialMediaPost,
 } from "@/components/SocialMediaStudio";
 import { createClient } from "@/lib/supabase/server";
 import { mediaRoles } from "@/lib/churchRoles";
@@ -134,7 +133,10 @@ async function SocialMediaData() {
         starts_at: event.event_date,
         location: event.address,
       })) as SocialMediaEvent[]}
-      initialPosts={(posts ?? []) as SocialMediaPost[]}
+      initialPosts={(posts ?? []).filter(
+        (post): post is typeof post & { church_id: string } =>
+          post.church_id !== null,
+      )}
     />
   );
 }

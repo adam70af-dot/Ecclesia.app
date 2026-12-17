@@ -1,11 +1,16 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
 import { mediaRoles } from "@/lib/churchRoles";
 import { NextResponse } from "next/server";
 
 const sourceTypes = ["event", "verse", "announcement"] as const;
 type SourceType = (typeof sourceTypes)[number];
+type SocialMediaPostInsert =
+  Database["public"]["Tables"]["social_media_posts"]["Insert"];
+type SocialMediaPostRow =
+  Database["public"]["Tables"]["social_media_posts"]["Row"];
 type EventPostDetails = {
   startDate: string | null;
   city: string | null;
@@ -49,6 +54,67 @@ function getMissingColumn(error: {
   }
 
   return postgrestMatch?.[1] ?? postgresMatch?.[1] ?? "";
+}
+
+function removeMissingOptionalPostColumn(
+  payload: SocialMediaPostInsert,
+  column: string,
+) {
+  switch (column) {
+    case "church_id":
+      delete payload.church_id;
+      return true;
+    case "created_by":
+      delete payload.created_by;
+      return true;
+    case "event_id":
+      delete payload.event_id;
+      return true;
+    case "facebook_content":
+      delete payload.facebook_content;
+      return true;
+    case "hashtags":
+      delete payload.hashtags;
+      return true;
+    case "image_url":
+      delete payload.image_url;
+      return true;
+    case "instagram_content":
+      delete payload.instagram_content;
+      return true;
+    case "post_type":
+      delete payload.post_type;
+      return true;
+    case "published_at":
+      delete payload.published_at;
+      return true;
+    case "source_content":
+      delete payload.source_content;
+      return true;
+    case "source_date":
+      delete payload.source_date;
+      return true;
+    case "source_event_id":
+      delete payload.source_event_id;
+      return true;
+    case "source_title":
+      delete payload.source_title;
+      return true;
+    case "source_type":
+      delete payload.source_type;
+      return true;
+    case "status":
+      delete payload.status;
+      return true;
+    case "suggested_image_text":
+      delete payload.suggested_image_text;
+      return true;
+    case "title":
+      delete payload.title;
+      return true;
+    default:
+      return false;
+  }
 }
 
 function makeHashtag(value: string) {
@@ -401,10 +467,10 @@ export async function POST(request: Request) {
     (sourceType === "announcement" && !selectedEventId
       ? new Date().toISOString()
       : null);
-  let post: Record<string, unknown> | null = null;
+  let post: SocialMediaPostRow | null = null;
 
   try {
-    const payload: Record<string, unknown> = {
+    const payload: SocialMediaPostInsert = {
       church_id: churchId,
       created_by: user.id,
       title:
@@ -422,9 +488,8 @@ export async function POST(request: Request) {
       instagram_content: generated.content_ig,
       content_fb: generated.content_fb,
       content_ig: generated.content_ig,
-      hashtags: generated.hashtags,
+      hashtags: generated.hashtags.join(" "),
       suggested_image_text: generated.suggested_image_text,
-      visual_title: generated.suggested_image_text,
       status: "draft",
     };
     const sourceMetadataColumns = new Set([
@@ -453,7 +518,7 @@ export async function POST(request: Request) {
       }
 
       if (!missingColumn || sourceMetadataColumns.has(missingColumn)) {
-        const fallbackPayload: Record<string, unknown> = {
+        const fallbackPayload: SocialMediaPostInsert = {
           church_id: churchId,
           source_type: sourceType,
           source_title: postTitle,
@@ -462,7 +527,6 @@ export async function POST(request: Request) {
           instagram_content: generated.content_ig,
           content_fb: generated.content_fb,
           content_ig: generated.content_ig,
-          visual_title: generated.suggested_image_text,
           status: "draft",
         };
         const fallbackColumns = new Set([
@@ -503,9 +567,8 @@ export async function POST(request: Request) {
               instagram_content: generated.content_ig,
               content_fb: generated.content_fb,
               content_ig: generated.content_ig,
-              hashtags: generated.hashtags,
+              hashtags: generated.hashtags.join(" "),
               suggested_image_text: generated.suggested_image_text,
-              visual_title: generated.suggested_image_text,
               status: "draft",
             };
             break;
@@ -516,9 +579,11 @@ export async function POST(request: Request) {
           if (
             missingFallbackColumn &&
             !fallbackColumns.has(missingFallbackColumn) &&
-            Object.hasOwn(fallbackPayload, missingFallbackColumn)
+            removeMissingOptionalPostColumn(
+              fallbackPayload,
+              missingFallbackColumn,
+            )
           ) {
-            delete fallbackPayload[missingFallbackColumn];
             continue;
           }
 
@@ -532,14 +597,7 @@ export async function POST(request: Request) {
         break;
       }
 
-      if (missingColumn === "content_fb" || missingColumn === "content_ig") {
-        delete payload.content_fb;
-        delete payload.content_ig;
-        continue;
-      }
-
-      if (Object.hasOwn(payload, missingColumn)) {
-        delete payload[missingColumn];
+      if (removeMissingOptionalPostColumn(payload, missingColumn)) {
         continue;
       }
 

@@ -24,6 +24,11 @@ const managementLinks = [
   { href: "/social-media", label: "🤖 AI Social Media", translationKey: "nav.socialMedia" },
 ] as const;
 
+const kidsLink = {
+  href: "/kid-zone",
+  translationKey: "kids.title",
+} as const;
+
 type ProfileGreeting = {
   userId: string;
   firstName: string | null;
@@ -282,6 +287,19 @@ export function Navbar() {
               </li>
             );
           })}
+          <li>
+            <Link
+              href={kidsLink.href}
+              aria-current={pathname === kidsLink.href ? "page" : undefined}
+              className={`rounded-full px-3 py-2 text-sm transition-colors ${
+                pathname === kidsLink.href
+                  ? "bg-sage/15 text-sage-deep"
+                  : "text-sage-deep/80 hover:bg-white hover:text-sage-deep"
+              }`}
+            >
+              {t(kidsLink.translationKey)}
+            </Link>
+          </li>
           {user ? (
             <li className="relative">
               <button
@@ -578,6 +596,20 @@ export function Navbar() {
               </li>
             );
           })}
+          <li>
+            <Link
+              href={kidsLink.href}
+              aria-current={pathname === kidsLink.href ? "page" : undefined}
+              className={`block rounded-2xl px-3 py-2 text-sm ${
+                pathname === kidsLink.href
+                  ? "bg-sage/15 text-sage-deep"
+                  : "text-sage-deep/80 hover:bg-white"
+              }`}
+              onClick={() => setOpen(false)}
+            >
+              {t(kidsLink.translationKey)}
+            </Link>
+          </li>
           {user ? (
             <li className="border-t border-sage/15 pt-3">
               <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-sage uppercase">
