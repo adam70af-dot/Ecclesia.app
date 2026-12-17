@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123" viewBox="0 0 794 1123">
+  <rect width="794" height="1123" fill="#fbf8ef"/>
+  <rect x="34" y="34" width="726" height="1016" rx="28" fill="#fffdf8" stroke="#394a3b" stroke-width="5"/>
+  <path d="M56 612c110-48 200-45 314-2s206 46 368-10v390H56z" fill="#a8d7dc"/>
+  <path d="M56 690c132-44 213-33 328 8s210 29 354-10" fill="none" stroke="#5aa8b2" stroke-width="12" stroke-linecap="round"/>
+  <path d="M72 730c128-36 213-29 319 10s206 28 340-9" fill="none" stroke="#75bec0" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="641" cy="170" r="56" fill="#f3c969"/>
+  <g fill="none" stroke-linecap="round" stroke-width="24">
+    <path d="M196 435a205 205 0 0 1 410 0" stroke="#d96552"/>
+    <path d="M226 435a175 175 0 0 1 350 0" stroke="#e9a14b"/>
+    <path d="M256 435a145 145 0 0 1 290 0" stroke="#e7c75c"/>
+    <path d="M286 435a115 115 0 0 1 230 0" stroke="#6b9b70"/>
+    <path d="M316 435a85 85 0 0 1 170 0" stroke="#6395b4"/>
+  </g>
+  <path d="M186 614c12-90 69-136 211-136s199 46 211 136l-47 83H232z" fill="#c9804b" stroke="#394a3b" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M224 613h346M255 656h279" stroke="#8f5738" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#f5e6c6" stroke="#394a3b" stroke-width="6">
+    <path d="M301 551c0-25 19-44 43-44s43 19 43 44v53h-86z"/>
+    <path d="M405 547c0-26 20-46 45-46s45 20 45 46v57h-90z"/>
+  </g>
+  <g fill="#394a3b">
+    <circle cx="328" cy="570" r="4"/><circle cx="352" cy="570" r="4"/>
+    <circle cx="434" cy="567" r="4"/><circle cx="459" cy="567" r="4"/>
+  </g>
+  <path d="M270 518c-22-20-19-51 8-60 12-33 60-29 67 5 28 21 12 60-15 65z" fill="#f3eee1" stroke="#394a3b" stroke-width="6"/>
+  <path d="M283 509c-13-22 8-38 25-26 7-19 35-13 34 8 21 1 26 24 11 35" fill="#f3eee1" stroke="#394a3b" stroke-width="5"/>
+  <path d="M540 510c22-20 19-51-8-60-12-33-60-29-67 5-28 21-12 60 15 65z" fill="#e9d8bd" stroke="#394a3b" stroke-width="6"/>
+  <path d="M529 501c13-22-8-38-25-26-7-19-35-13-34 8-21 1-26 24-11 35" fill="#e9d8bd" stroke="#394a3b" stroke-width="5"/>
+  <path d="M115 262c45-46 92-46 137 0M542 296c35-34 70-34 105 0" fill="none" stroke="#8da8a2" stroke-width="9" stroke-linecap="round"/>
+  <path d="M56 1001h682" stroke="#394a3b" stroke-width="4"/>
+  <text x="74" y="1030" fill="#394a3b" font-family="Arial, sans-serif" font-size="17">Przykład testowy</text>
+  <text x="720" y="1030" fill="#394a3b" font-family="Arial, sans-serif" font-size="17" text-anchor="end">ecclesia.app</text>
+</svg>

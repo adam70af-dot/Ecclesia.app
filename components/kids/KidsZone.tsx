@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Database } from "@/lib/database.types";
@@ -33,6 +34,7 @@ export function KidsZone({
   const [selectedPageId, setSelectedPageId] = useState<string | null>(
     pages[0]?.id ?? null,
   );
+  const [canvasInstance, setCanvasInstance] = useState(0);
   const [artworks, setArtworks] = useState(initialArtworks);
   const [loadedArtwork, setLoadedArtwork] = useState<string | null>(null);
 
@@ -51,11 +53,13 @@ export function KidsZone({
   function selectProfile(profileId: string | null) {
     setSelectedProfileId(profileId);
     setLoadedArtwork(null);
+    setCanvasInstance((current) => current + 1);
   }
 
   function selectPage(pageId: string) {
     setSelectedPageId(pageId);
     setLoadedArtwork(null);
+    setCanvasInstance((current) => current + 1);
   }
 
   function updateProfiles(nextProfiles: KidProfile[]) {
@@ -77,36 +81,56 @@ export function KidsZone({
       setSelectedPageId(artwork.coloring_page_id);
     }
     setLoadedArtwork(artwork.artwork_data);
+    setCanvasInstance((current) => current + 1);
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <header className="rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
-        <p className="text-sm font-semibold tracking-wide text-sage uppercase">
-          {t("kids.eyebrow")}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl text-sage-deep sm:text-4xl">
-          {t("kids.title")}
-        </h1>
-        <p className="mt-2 max-w-3xl text-sage-deep/75">
-          {t("kids.subtitle")}
-        </p>
-        {!parentId ? (
-          <p className="mt-4 rounded-2xl bg-sage/10 px-4 py-3 text-sm text-sage-deep">
-            {t("kids.guestNotice")}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <header className="rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
+          <p className="text-sm font-semibold tracking-wide text-sage uppercase">
+            {t("kids.eyebrow")}
           </p>
-        ) : null}
-      </header>
+          <h1 className="mt-2 font-serif text-3xl text-sage-deep sm:text-4xl">
+            {t("kids.title")}
+          </h1>
+          <p className="mt-2 max-w-3xl text-sage-deep/75">
+            {t("kids.subtitle")}
+          </p>
+          <Link
+            href="/kids-gallery"
+            className="mt-4 inline-flex items-center gap-2 rounded-full border border-sage/30 bg-white px-4 py-2 text-sm font-semibold text-sage-deep transition-colors hover:border-sage hover:bg-sage/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            {t("landing.kidsGalleryViewAll")}
+            <span aria-hidden="true">→</span>
+          </Link>
+        </header>
 
-      {parentId ? (
-        <ParentKidsManager
-          parentId={parentId}
-          profiles={profiles}
-          selectedProfileId={selectedProfileId}
-          onSelect={selectProfile}
-          onProfilesChange={updateProfiles}
-        />
-      ) : null}
+        {parentId ? (
+          <ParentKidsManager
+            parentId={parentId}
+            profiles={profiles}
+            selectedProfileId={selectedProfileId}
+            onSelect={selectProfile}
+            onProfilesChange={updateProfiles}
+          />
+        ) : (
+          <section className="rounded-3xl border border-sage/15 bg-card p-5 shadow-sm sm:p-6">
+            <h2 className="font-serif text-2xl text-sage-deep">
+              {t("kids.profilesTitle")}
+            </h2>
+            <p className="mt-3 text-sm text-sage-deep/70">
+              {t("kids.guestNotice")}
+            </p>
+            <Link
+              href="/login"
+              className="mt-4 inline-flex items-center justify-center rounded-full bg-sage px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-sage-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              {t("auth.login")}
+            </Link>
+          </section>
+        )}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
         <PrintableList
@@ -116,7 +140,7 @@ export function KidsZone({
           onSelect={selectPage}
         />
         <ColoringCanvas
-          key={selectedPage?.id ?? "no-page"}
+          key={`${selectedPage?.id ?? "no-page"}-${canvasInstance}`}
           parentId={parentId}
           profile={selectedProfile}
           page={selectedPage}

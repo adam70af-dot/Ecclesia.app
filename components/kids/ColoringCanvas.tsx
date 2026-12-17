@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Database } from "@/lib/database.types";
@@ -51,6 +50,7 @@ export function ColoringCanvas({
   const { t } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const originalImageData = useRef<ImageData | null>(null);
+  const translateRef = useRef(t);
   const [color, setColor] = useState(
     page?.suggested_colors[0] ?? STANDARD_COLORS[0],
   );
@@ -60,8 +60,20 @@ export function ColoringCanvas({
   const [brushSize, setBrushSize] = useState<BrushSize>("medium");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [hasStartedColoring, setHasStartedColoring] = useState(false);
+  const [showPublishForm, setShowPublishForm] = useState(false);
+  const [publicChildName, setPublicChildName] = useState("");
+  const [publicChildAge, setPublicChildAge] = useState("");
+  const [parentConsent, setParentConsent] = useState(false);
+  const publishDisabled =
+    !parentId || !profile || !page || !hasStartedColoring || pending;
   const isDrawing = useRef(false);
   const lastPoint = useRef<CanvasPoint | null>(null);
+
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -93,24 +105,27 @@ export function ColoringCanvas({
         CANVAS_HEIGHT,
       );
 
-      if (artworkData) {
-        const artwork = new Image();
-        artwork.onload = () => {
-          if (active) {
-            context.drawImage(artwork, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-          }
-        };
-        artwork.onerror = () => {
-          if (active) {
-            setError(t("kids.templateLoadError"));
-          }
-        };
-        artwork.src = artworkData;
+      if (!artworkData) {
+        return;
       }
+
+      const artwork = new Image();
+      artwork.onload = () => {
+        if (active) {
+          context.drawImage(artwork, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+          setHasStartedColoring(true);
+        }
+      };
+      artwork.onerror = () => {
+        if (active) {
+        setError(translateRef.current("kids.templateLoadError"));
+        }
+      };
+      artwork.src = artworkData;
     };
     image.onerror = () => {
       if (active) {
-        setError(t("kids.templateLoadError"));
+        setError(translateRef.current("kids.templateLoadError"));
       }
     };
     image.src = page.file_path;
@@ -118,7 +133,7 @@ export function ColoringCanvas({
     return () => {
       active = false;
     };
-  }, [artworkData, page, t]);
+  }, [artworkData, page]);
 
   function getCanvasPoint(
     event: React.PointerEvent<HTMLCanvasElement>,
@@ -212,6 +227,7 @@ export function ColoringCanvas({
       data[offset + 3] = 255;
     }
     context.putImageData(image, 0, 0);
+    setHasStartedColoring(true);
   }
 
   function protectOutlines(
@@ -356,6 +372,7 @@ export function ColoringCanvas({
     if (tool === "eraser") {
       eraseStroke(point, point, lineWidth / 2);
     } else {
+      setHasStartedColoring(true);
       context.fillStyle = color;
       context.beginPath();
       context.arc(point.x, point.y, lineWidth / 2, 0, Math.PI * 2);
@@ -388,6 +405,7 @@ export function ColoringCanvas({
     if (tool === "eraser") {
       eraseStroke(previousPoint, point, lineWidth / 2);
     } else {
+      setHasStartedColoring(true);
       context.strokeStyle = color;
       context.lineWidth = lineWidth;
       context.lineCap = "round";
@@ -420,11 +438,12 @@ export function ColoringCanvas({
 
   async function saveArtwork() {
     const canvas = canvasRef.current;
-    if (!canvas || !parentId || !profile || !page) {
+    if (!canvas || !parentId || !profile || !page || !hasStartedColoring) {
       return;
     }
 
     setError(null);
+    setSuccess(null);
     setPending(true);
 
     try {
@@ -455,6 +474,72 @@ export function ColoringCanvas({
         caughtError instanceof Error
           ? caughtError.message
           : t("kids.artworkSaveError"),
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function publishArtwork(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const canvas = canvasRef.current;
+
+    if (
+      !canvas ||
+      !parentId ||
+      !profile ||
+      !page ||
+      !hasStartedColoring ||
+      !parentConsent
+    ) {
+      return;
+    }
+
+    const ageText = publicChildAge.trim();
+    const age = ageText === "" ? null : Number(ageText);
+    if (age !== null && (!Number.isInteger(age) || age < 0 || age > 18)) {
+      setError(t("kids.galleryAgeInvalid"));
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+    setPending(true);
+
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      if (new TextEncoder().encode(dataUrl).byteLength > 5_000_000) {
+        throw new Error(t("kids.artworkTooLarge"));
+      }
+
+      const supabase = createClient();
+      const { data, error: publishError } = await supabase
+        .rpc("publish_kids_artwork", {
+          p_kids_profile_id: profile.id,
+          p_coloring_page_id: page.id,
+          p_title: t("kids.artworkTitle"),
+          p_artwork_data: dataUrl,
+          p_public_child_name: publicChildName.trim() || null,
+          p_public_child_age: age,
+          p_parent_consent: parentConsent,
+        });
+
+      if (publishError) {
+        throw publishError;
+      }
+      if (!data) {
+        throw new Error(t("kids.artworkPublishError"));
+      }
+
+      onSaved(data);
+      setShowPublishForm(false);
+      setParentConsent(false);
+      setSuccess(t("kids.artworkPublished"));
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : t("kids.artworkPublishError"),
       );
     } finally {
       setPending(false);
@@ -502,33 +587,134 @@ export function ColoringCanvas({
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="rounded-xl border border-sage/30 px-4 py-3 text-sm font-semibold text-sage-deep hover:bg-sage/10 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={!page}
-            onClick={downloadArtwork}
+          <div
+            className="group relative inline-flex"
+            tabIndex={!page || !hasStartedColoring ? 0 : undefined}
+            aria-describedby={
+              !page || !hasStartedColoring
+                ? "kids-download-tooltip"
+                : undefined
+            }
           >
-            {t("kids.downloadArtwork")}
-          </button>
+            <button
+              type="button"
+              className="rounded-xl border border-sage/30 px-4 py-3 text-sm font-semibold text-sage-deep hover:bg-sage/10 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!page || !hasStartedColoring}
+              onClick={downloadArtwork}
+            >
+              {t("kids.downloadArtwork")}
+            </button>
+            {!page || !hasStartedColoring ? (
+              <span
+                id="kids-download-tooltip"
+                role="tooltip"
+                className="absolute left-0 top-full z-30 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-sage/20 bg-cream p-3 text-xs leading-5 text-sage-deep shadow-lg group-hover:block group-focus-within:block"
+              >
+                {t("kids.downloadArtworkTooltip")}
+              </span>
+            ) : null}
+          </div>
           {parentId ? (
             <button
               type="button"
               className="rounded-xl bg-sage px-5 py-3 font-semibold text-white hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!profile || !page || pending}
+              disabled={!profile || !page || !hasStartedColoring || pending}
               onClick={() => void saveArtwork()}
             >
               {pending ? t("kids.saving") : t("kids.saveArtwork")}
             </button>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-xl bg-sage px-5 py-3 text-sm font-semibold text-white hover:bg-sage-deep"
+          ) : null}
+          <div
+            className="group relative inline-flex"
+            tabIndex={publishDisabled ? 0 : undefined}
+            aria-describedby={publishDisabled ? "kids-publish-tooltip" : undefined}
+          >
+            <button
+              type="button"
+              className="rounded-xl border border-sage/30 px-4 py-3 text-sm font-semibold text-sage-deep hover:bg-sage/10 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={publishDisabled}
+              aria-expanded={showPublishForm}
+              onClick={() => {
+                setError(null);
+                setShowPublishForm((current) => !current);
+              }}
             >
-              {t("kids.loginToSave")}
-            </Link>
-          )}
+              {pending
+                ? t("kids.publishingArtwork")
+                : t("kids.publishArtwork")}
+            </button>
+            {publishDisabled ? (
+              <span
+                id="kids-publish-tooltip"
+                role="tooltip"
+                className="absolute right-0 top-full z-30 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-sage/20 bg-cream p-3 text-xs leading-5 text-sage-deep shadow-lg group-hover:block group-focus-within:block"
+              >
+                {t("kids.publishTooltip")}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
+
+      {showPublishForm && parentId ? (
+        <form
+          className="mt-4 space-y-4 rounded-2xl border border-sage/20 bg-white p-4"
+          onSubmit={(event) => void publishArtwork(event)}
+        >
+          <div>
+            <h3 className="font-semibold text-sage-deep">
+              {t("kids.galleryTitle")}
+            </h3>
+            <p className="mt-1 text-sm text-sage-deep/70">
+              {t("kids.galleryPrivacyNote")}
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-sage-deep">
+              {t("kids.galleryChildName")}
+              <input
+                type="text"
+                maxLength={40}
+                value={publicChildName}
+                onChange={(event) => setPublicChildName(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-sage/25 px-3 py-2"
+              />
+              <span className="mt-1 block text-xs font-normal text-sage-deep/65">
+                {t("kids.galleryChildNameHint")}
+              </span>
+            </label>
+            <label className="block text-sm font-medium text-sage-deep">
+              {t("kids.galleryChildAge")}
+              <input
+                type="number"
+                min={0}
+                max={18}
+                step={1}
+                value={publicChildAge}
+                onChange={(event) => setPublicChildAge(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-sage/25 px-3 py-2"
+              />
+            </label>
+          </div>
+          <label className="flex items-start gap-3 text-sm text-sage-deep">
+            <input
+              type="checkbox"
+              checked={parentConsent}
+              onChange={(event) => setParentConsent(event.target.checked)}
+              className="mt-1 h-4 w-4 accent-sage"
+              required
+            />
+            <span>{t("kids.galleryConsent")}</span>
+          </label>
+          <button
+            type="submit"
+            className="rounded-xl bg-sage px-5 py-3 font-semibold text-white hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!parentConsent || pending}
+          >
+            {pending ? t("kids.publishingArtwork") : t("kids.publishArtwork")}
+          </button>
+        </form>
+      ) : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <fieldset>
@@ -658,6 +844,11 @@ export function ColoringCanvas({
       {error ? (
         <p className="mt-3 text-sm text-red-700" role="alert">
           {error}
+        </p>
+      ) : null}
+      {success ? (
+        <p className="mt-3 text-sm text-green-800" role="status">
+          {success}
         </p>
       ) : null}
     </section>

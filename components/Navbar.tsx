@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { getLanguage, languages, type LanguageCode } from "@/lib/languages";
 import { LanguageFlag } from "@/components/LanguageFlag";
+import { ProfileCompletionModal } from "@/components/ProfileCompletionModal";
+import type { ProfileFormValues } from "@/components/ProfileForm";
 import { useLanguage } from "@/context/LanguageContext";
 
 const publicLinks = [
@@ -45,6 +47,8 @@ export function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [profileGreeting, setProfileGreeting] =
     useState<ProfileGreeting | null>(null);
+  const [profileCompletionDismissedUserId, setProfileCompletionDismissedUserId] =
+    useState<string | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -114,6 +118,10 @@ export function Navbar() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (!session?.user) {
+        setProfileGreeting(null);
+        setProfileCompletionDismissedUserId(null);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -152,7 +160,7 @@ export function Navbar() {
 
         const { data, error } = await supabase
           .from("profiles")
-          .select("first_name, preferred_language")
+          .select("first_name, preferred_language, accepted_terms_at")
           .eq("id", authenticatedUser.id)
           .maybeSingle();
 
@@ -165,8 +173,18 @@ export function Navbar() {
           firstName: error ? null : data?.first_name?.trim() || null,
           error: error?.message ?? null,
         });
-        if (!error) {
-          const selectedLanguage = getLanguage(data?.preferred_language);
+        const metadataLanguage =
+          typeof authenticatedUser.user_metadata.preferred_language ===
+          "string"
+            ? authenticatedUser.user_metadata.preferred_language.trim()
+            : "";
+        const profileLanguage = data?.preferred_language?.trim() ?? "";
+        const preferredLanguage =
+          !data?.accepted_terms_at && metadataLanguage
+            ? metadataLanguage
+            : profileLanguage || metadataLanguage;
+        if (preferredLanguage) {
+          const selectedLanguage = getLanguage(preferredLanguage);
           setCurrentLanguage(selectedLanguage.code);
         }
       } catch (error) {
@@ -192,6 +210,17 @@ export function Navbar() {
   const currentProfileGreeting =
     profileGreeting?.userId === user?.id ? profileGreeting : null;
   const greetingName = currentProfileGreeting?.firstName || user?.email;
+  const showProfileCompletion =
+    Boolean(
+      user &&
+        currentProfileGreeting &&
+        !currentProfileGreeting.firstName &&
+        !currentProfileGreeting.error &&
+        profileCompletionDismissedUserId !== user.id &&
+        pathname !== "/profile" &&
+        pathname !== "/login" &&
+        pathname !== "/register",
+    );
   const managementActive = managementLinks.some(
     (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
   );
@@ -670,6 +699,21 @@ export function Navbar() {
             ? `${t(languageNotice.prefixKey)}${languageNotice.error ? " " : ": "}${languageNotice.message}`
             : languageNotice.message}
         </p>
+      ) : null}
+      {showProfileCompletion && user ? (
+        <ProfileCompletionModal
+          userId={user.id}
+          preferredLanguage={currentLanguage}
+          onClose={() => setProfileCompletionDismissedUserId(user.id)}
+          onSaved={(profile: ProfileFormValues) => {
+            setProfileGreeting({
+              userId: user.id,
+              firstName: profile.first_name.trim() || null,
+              error: null,
+            });
+            setProfileCompletionDismissedUserId(user.id);
+          }}
+        />
       ) : null}
     </header>
   );

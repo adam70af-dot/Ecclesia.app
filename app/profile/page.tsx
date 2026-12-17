@@ -4,6 +4,7 @@ import {
   type MembershipRequest,
 } from "@/components/ChurchMembershipManager";
 import { ProfileForm } from "@/components/ProfileForm";
+import { ProfilePageShell } from "@/components/ProfilePageShell";
 import { getLanguage } from "@/lib/languages";
 import { createClient } from "@/lib/supabase/server";
 import { io } from "next/cache";
@@ -15,9 +16,7 @@ export default function ProfilePage() {
     <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6">
       <Suspense
         fallback={
-          <section className="w-full max-w-2xl rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
-            <p className="text-sm text-sage-deep/70">Ładowanie profilu…</p>
-          </section>
+          <ProfilePageShell loading />
         }
       >
         <ProfileContent />
@@ -61,28 +60,11 @@ async function ProfileContent() {
   const queryError = profileError ?? churchesError ?? membershipsError;
 
   if (queryError) {
-    return (
-      <section className="w-full max-w-2xl rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
-        <h1 className="font-serif text-3xl text-sage-deep">Mój profil</h1>
-        <p
-          className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
-          role="alert"
-        >
-          Nie udało się pobrać danych profilu: {queryError.message}
-        </p>
-      </section>
-    );
+    return <ProfilePageShell error={queryError.message} />;
   }
 
   return (
-    <section className="w-full max-w-2xl rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
-      <p className="text-sm font-medium tracking-wide text-sage uppercase">
-        Twoje konto
-      </p>
-      <h1 className="mt-2 font-serif text-3xl text-sage-deep sm:text-4xl">
-        Mój profil
-      </h1>
-      <p className="mt-2 text-sm text-sage-deep/70">{user.email}</p>
+    <ProfilePageShell email={user.email}>
       <ProfileForm
         key={user.id}
         userId={user.id}
@@ -108,6 +90,6 @@ async function ProfileContent() {
         initialRequests={(membershipRequests ?? []) as MembershipRequest[]}
         requestError={membershipRequestsError?.message ?? null}
       />
-    </section>
+    </ProfilePageShell>
   );
 }

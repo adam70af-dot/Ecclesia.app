@@ -97,8 +97,8 @@ export default function TermsPage() {
                     <td className="p-3">Użytkownik Niezalogowany (Gość)</td>
                     <td className="p-3">
                       Publiczny kalendarz miejski, wyszukiwarka biblijna,
-                      publiczna ściana modlitwy (tylko odczyt wsparcia), Strefa
-                      Dzieci (Zero-Data).
+                      publiczna ściana modlitwy (tylko odczyt wsparcia),
+                      kolorowanie w Strefie Dzieci bez logowania.
                     </td>
                     <td className="p-3">
                       Brak dostępu do danych osobowych członków. Nie wymaga
@@ -373,16 +373,19 @@ export default function TermsPage() {
                 Privacy by Design - Art. 25 RODO)</strong>: Korzystanie ze
                 Strefy Dzieci w zakresie pobierania materiałów edukacyjnych oraz
                 interaktywnych kolorowanek odbywa się w modelu
-                bezrejestracyjnym. System nie zbiera, nie zapisuje ani nie
-                przetwarza danych osobowych dzieci.
+                bezrejestracyjnym; dzieci nie mają własnych kont i mogą
+                kolorować bez logowania. Profile dzieci i zapisane prace
+                zarządza wyłącznie rodzic lub opiekun w ramach swojego konta.
               </li>
               <li>
-                <strong>Zgoda Rodzica / Opiekuna Prawnego (Art. 8 RODO)</strong>:
-                W przypadku usunięcia bezrejestracyjnego trybu i ewentualnego
-                tworzenia profili małoletnich poniżej 16 roku życia (lub 13 roku
-                życia zgodnie z polską ustawą o ochronie danych osobowych),
-                wymagana jest uprzednia, wyraźna zgoda rodzica lub opiekuna
-                prawnego (Art. 8 ust. 1 RODO).
+                <strong>Publiczna galeria prac:</strong> Publikacja jest
+                dostępna wyłącznie zalogowanemu rodzicowi lub opiekunowi po
+                zaznaczeniu odrębnej zgody. Imię i wiek dziecka są opcjonalne,
+                ale po podaniu będą widoczne publicznie razem z pracą. Nie
+                należy podawać nazwiska ani innych danych pozwalających
+                zidentyfikować dziecko. W celu wycofania zgody lub żądania
+                usunięcia publikacji opiekun może skontaktować się pod adresem
+                iod@ecclesia.app.
               </li>
               <li>
                 <strong>Zakaz Treści Komercyjnych i Profilowania</strong>: W

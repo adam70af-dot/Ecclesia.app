@@ -458,8 +458,13 @@ export type Database = {
           coloring_page_id: string | null
           created_at: string
           id: string
+          is_public: boolean
           kids_profile_id: string
           parent_id: string
+          public_approved_at: string | null
+          public_approved_by: string | null
+          public_child_age: number | null
+          public_child_name: string | null
           title: string
         }
         ComputedFields: never
@@ -468,8 +473,13 @@ export type Database = {
           coloring_page_id?: string | null
           created_at?: string
           id?: string
+          is_public?: boolean
           kids_profile_id: string
           parent_id: string
+          public_approved_at?: string | null
+          public_approved_by?: string | null
+          public_child_age?: number | null
+          public_child_name?: string | null
           title?: string
         }
         Update: {
@@ -477,8 +487,13 @@ export type Database = {
           coloring_page_id?: string | null
           created_at?: string
           id?: string
+          is_public?: boolean
           kids_profile_id?: string
           parent_id?: string
+          public_approved_at?: string | null
+          public_approved_by?: string | null
+          public_child_age?: number | null
+          public_child_name?: string | null
           title?: string
         }
         Relationships: [
@@ -492,6 +507,13 @@ export type Database = {
           {
             foreignKeyName: "kids_artworks_parent_id_fkey"
             columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kids_artworks_public_approved_by_fkey"
+            columns: ["public_approved_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1080,6 +1102,18 @@ export type Database = {
           status: string
           title: string
         }[]
+      }
+      publish_kids_artwork: {
+        Args: {
+          p_artwork_data: string
+          p_coloring_page_id: string | null
+          p_kids_profile_id: string
+          p_parent_consent?: boolean
+          p_public_child_age?: number | null
+          p_public_child_name?: string | null
+          p_title: string
+        }
+        Returns: Database["public"]["Tables"]["kids_artworks"]["Row"]
       }
       get_upcoming_church_anniversaries: {
         Args: { target_church_id: string }

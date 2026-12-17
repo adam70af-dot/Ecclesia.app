@@ -7,6 +7,7 @@ import {
   type MembershipBadgeRole,
   type MembershipBadgeStatus,
 } from "@/components/MembershipBadge";
+import { useLanguage } from "@/context/LanguageContext";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useState } from "react";
 
@@ -48,25 +49,28 @@ type ChurchMembershipManagerProps = {
 
 type MembershipStatus = "pending" | "sympathizer";
 
-const statusDetails: Record<string, { label: string; className: string }> = {
+const statusDetails: Record<
+  string,
+  { translationKey: string; className: string }
+> = {
   pending: {
-    label: "Oczekujące na potwierdzenie",
+    translationKey: "profilePage.membershipPending",
     className: "bg-amber-100 text-amber-950",
   },
   approved: {
-    label: "Potwierdzony członek",
+    translationKey: "profilePage.membershipApproved",
     className: "bg-emerald-100 text-emerald-900",
   },
   sympathizer: {
-    label: "Sympatyk",
+    translationKey: "profilePage.membershipSympathizer",
     className: "bg-sky-100 text-sky-900",
   },
   visitor: {
-    label: "Sympatyk",
+    translationKey: "profilePage.membershipSympathizer",
     className: "bg-sky-100 text-sky-900",
   },
   rejected: {
-    label: "Zgłoszenie odrzucone",
+    translationKey: "profilePage.membershipRejected",
     className: "bg-red-100 text-red-900",
   },
 };
@@ -104,6 +108,7 @@ export function ChurchMembershipManager({
   initialRequests,
   requestError,
 }: ChurchMembershipManagerProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [memberships, setMemberships] = useState(initialMemberships);
   const [requests, setRequests] = useState(initialRequests);
@@ -164,7 +169,7 @@ export function ChurchMembershipManager({
     );
 
     if (churchIds.length === 0) {
-      setMembershipError("Wybierz przynajmniej jeden kościół.");
+      setMembershipError(t("profilePage.chooseChurch"));
       return;
     }
 
@@ -207,7 +212,7 @@ export function ChurchMembershipManager({
         )
       ) {
         setMembershipError(
-          "Nie udało się potwierdzić statusu dodanych członkostw. Odśwież stronę i sprawdź ich status.",
+          t("profilePage.membershipAddVerifyError"),
         );
         return;
       }
@@ -216,15 +221,15 @@ export function ChurchMembershipManager({
       setSelectedChurchIds(new Set());
       setNotice(
         addedMemberships.length === 1
-          ? "Kościół został dodany do Twojej listy."
-          : `Dodano kościoły do Twojej listy (${addedMemberships.length}).`,
+          ? t("profilePage.membershipAddedOne")
+          : `${t("profilePage.membershipAddedMany")} (${addedMemberships.length}).`,
       );
       router.refresh();
     } catch (error) {
       setMembershipError(
         error instanceof Error
           ? error.message
-          : "Nie udało się dodać kościoła. Spróbuj ponownie.",
+          : t("profilePage.membershipAddError"),
       );
     } finally {
       setAdding(false);
@@ -253,13 +258,13 @@ export function ChurchMembershipManager({
           is_primary: membership.id === membershipId,
         })),
       );
-      setNotice("Główny kościół domowy został zmieniony.");
+      setNotice(t("profilePage.primaryChurchChanged"));
       router.refresh();
     } catch (error) {
       setMembershipError(
         error instanceof Error
           ? error.message
-          : "Nie udało się zmienić kościoła domowego.",
+          : t("profilePage.primaryChurchChangeError"),
       );
     } finally {
       setWorkingMembershipId(null);
@@ -289,13 +294,13 @@ export function ChurchMembershipManager({
             : request,
         ),
       );
-      setNotice("Członkostwo zostało potwierdzone.");
+      setNotice(t("profilePage.membershipConfirmed"));
       router.refresh();
     } catch (error) {
       setMembershipError(
         error instanceof Error
           ? error.message
-          : "Nie udało się potwierdzić członkostwa.",
+          : t("profilePage.membershipConfirmError"),
       );
     } finally {
       setWorkingMembershipId(null);
@@ -305,18 +310,18 @@ export function ChurchMembershipManager({
   return (
     <section className="mt-8 border-t border-sage/15 pt-7">
       <p className="text-sm font-medium tracking-wide text-sage uppercase">
-        Twoje wspólnoty
+        {t("profilePage.communitiesEyebrow")}
       </p>
       <h2 className="mt-2 font-serif text-2xl text-sage-deep">
-        Kościoły, w których uczestniczysz
+        {t("profilePage.churchesTitle")}
       </h2>
       <p className="mt-2 text-sm leading-6 text-sage-deep/70">
-        Dodaj kilka kościołów i wybierz jeden jako swój główny Kościół Domowy.
+        {t("profilePage.churchesDescription")}
       </p>
 
       {memberships.length === 0 ? (
         <p className="mt-5 rounded-2xl bg-cream px-4 py-3 text-sm text-sage-deep/75">
-          Nie masz jeszcze przypisanego kościoła.
+          {t("profilePage.noChurches")}
         </p>
       ) : (
         <ul className="mt-5 space-y-3">
@@ -324,11 +329,7 @@ export function ChurchMembershipManager({
             const church = churches.find(
               (item) => item.id === membership.church_id,
             );
-            const status =
-              statusDetails[membership.status] ?? {
-                label: membership.status,
-                className: "bg-stone-100 text-stone-800",
-              };
+            const status = statusDetails[membership.status];
             const badgeStatus = getBadgeStatus(membership.status, membership.church_role);
 
             return (
@@ -340,7 +341,7 @@ export function ChurchMembershipManager({
                   <p className="font-medium text-sage-deep">
                     {church
                       ? `${church.name} (${church.city})`
-                      : "Kościół z listy"}
+                      : t("profilePage.unknownChurch")}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {badgeStatus ? (
@@ -353,14 +354,16 @@ export function ChurchMembershipManager({
                       />
                     ) : (
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-medium ${status.className}`}
+                        className={`rounded-full px-3 py-1 text-xs font-medium ${
+                          status?.className ?? "bg-stone-100 text-stone-800"
+                        }`}
                       >
-                        {status.label}
+                        {status ? t(status.translationKey) : membership.status}
                       </span>
                     )}
                     {membership.is_primary ? (
                       <span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-medium text-sage-deep">
-                        Główny Kościół Domowy
+                        {t("profilePage.primaryChurch")}
                       </span>
                     ) : null}
                   </div>
@@ -373,8 +376,8 @@ export function ChurchMembershipManager({
                     className="self-start rounded-full border border-sage/30 px-4 py-2 text-sm font-medium text-sage-deep hover:bg-sage/10 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
                   >
                     {workingMembershipId === membership.id
-                      ? "Zapisywanie…"
-                      : "Ustaw jako główny"}
+                      ? t("profilePage.saving")
+                      : t("profilePage.setAsPrimary")}
                   </button>
                 ) : null}
               </li>
@@ -389,11 +392,11 @@ export function ChurchMembershipManager({
           onSubmit={handleAddChurches}
         >
           <h3 className="font-serif text-xl text-sage-deep">
-            Dodaj kościół do swojej listy
+            {t("profilePage.addChurchTitle")}
           </h3>
           <fieldset className="mt-4">
             <legend className="text-sm font-medium text-sage-deep">
-              Wybierz kościoły
+              {t("profilePage.chooseChurches")}
             </legend>
             <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-sage/15 bg-white p-3">
               {availableChurches.map((church) => (
@@ -417,7 +420,7 @@ export function ChurchMembershipManager({
 
           <fieldset className="mt-4">
             <legend className="text-sm font-medium text-sage-deep">
-              Jak określasz swoją relację z tym kościołem?
+              {t("profilePage.relationshipQuestion")}
             </legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="flex items-center gap-3 rounded-2xl border border-sage/20 bg-white px-4 py-3 text-sm text-sage-deep">
@@ -429,7 +432,7 @@ export function ChurchMembershipManager({
                   onChange={() => setNewStatus("pending")}
                   className="accent-sage-deep"
                 />
-                Zgłoszenie do potwierdzenia
+                {t("profilePage.requestStatusOption")}
               </label>
               <label className="flex items-center gap-3 rounded-2xl border border-sage/20 bg-white px-4 py-3 text-sm text-sage-deep">
                 <input
@@ -440,7 +443,7 @@ export function ChurchMembershipManager({
                   onChange={() => setNewStatus("sympathizer")}
                   className="accent-sage-deep"
                 />
-                Sympatyk
+                {t("profilePage.membershipSympathizer")}
               </label>
             </div>
           </fieldset>
@@ -450,12 +453,14 @@ export function ChurchMembershipManager({
             disabled={adding || selectedChurchIds.size === 0}
             className="mt-5 rounded-full bg-sage-deep px-5 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {adding ? "Dodawanie…" : "Dodaj wybrane kościoły"}
+            {adding
+              ? t("profilePage.adding")
+              : t("profilePage.addSelected")}
           </button>
         </form>
       ) : (
         <p className="mt-5 text-sm text-sage-deep/70">
-          Masz już przypisane wszystkie kościoły z dostępnej listy.
+          {t("profilePage.allChurchesAssigned")}
         </p>
       )}
 
@@ -479,21 +484,21 @@ export function ChurchMembershipManager({
       {managedChurchIds.size > 0 ? (
         <section className="mt-8 rounded-3xl border border-sage/15 bg-card p-5 sm:p-6">
           <h2 className="font-serif text-2xl text-sage-deep">
-            Członkowie i zgłoszenia do Twoich kościołów
+            {t("profilePage.membersAndRequests")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-sage-deep/70">
-            Potwierdzaj osoby, które zgłosiły członkostwo.
+            {t("profilePage.confirmMemberDescription")}
           </p>
           {requestError ? (
             <p
               className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
               role="alert"
             >
-              Nie udało się pobrać zgłoszeń: {requestError}
+              {t("profilePage.requestLoadError")} {requestError}
             </p>
           ) : visibleRequests.length === 0 ? (
             <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-sage-deep/70">
-              Brak oczekujących zgłoszeń.
+              {t("profilePage.noPendingRequests")}
             </p>
           ) : (
             <ul className="mt-4 space-y-3">
@@ -504,6 +509,7 @@ export function ChurchMembershipManager({
                 ]
                   .filter(Boolean)
                   .join(" ");
+                const requestStatus = statusDetails[request.status];
 
                 return (
                   <li
@@ -512,7 +518,7 @@ export function ChurchMembershipManager({
                   >
                     <div>
                       <p className="font-medium text-sage-deep">
-                        {memberName || "Użytkownik"}
+                        {memberName || t("profilePage.unknownUser")}
                       </p>
                       <p className="mt-1 text-sm text-sage-deep/70">
                         {[request.church_name, request.city]
@@ -521,14 +527,14 @@ export function ChurchMembershipManager({
                       </p>
                       <span
                         className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-                          (statusDetails[request.status] ?? {
+                          (requestStatus ?? {
                             className: "bg-stone-100 text-stone-800",
                           }).className
                         }`}
                       >
-                        {(statusDetails[request.status] ?? {
-                          label: request.status,
-                        }).label}
+                        {requestStatus
+                          ? t(requestStatus.translationKey)
+                          : request.status}
                       </span>
                     </div>
                     {request.status === "pending" ? (
@@ -541,8 +547,8 @@ export function ChurchMembershipManager({
                         className="self-start rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
                       >
                         {workingMembershipId === request.membership_id
-                          ? "Potwierdzanie…"
-                          : "Potwierdź członkostwo"}
+                          ? t("profilePage.confirming")
+                          : t("profilePage.confirmMembership")}
                       </button>
                     ) : null}
                   </li>

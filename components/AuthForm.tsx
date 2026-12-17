@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/context/LanguageContext";
+import { getLanguage } from "@/lib/languages";
 import { TERMS_VERSION } from "@/lib/terms";
 
 type Mode = "login" | "signup";
@@ -82,11 +83,20 @@ export function AuthForm({
         return;
       }
 
+      const selectedLanguage = getLanguage(currentLanguage);
+      setCurrentLanguage(selectedLanguage.code);
+      window.localStorage.setItem("app_language", selectedLanguage.code);
+      window.localStorage.setItem(
+        "preferred_language",
+        selectedLanguage.code,
+      );
+      document.documentElement.lang = selectedLanguage.htmlLang;
+
       if (data.session) {
         const { error: profileError } = await supabase.from("profiles").upsert(
           {
             id: data.session.user.id,
-            preferred_language: currentLanguage,
+            preferred_language: selectedLanguage.code,
             accepted_terms_at: acceptedTermsAt,
             terms_version: TERMS_VERSION,
           },
@@ -96,6 +106,7 @@ export function AuthForm({
           setError(profileError.message);
           return;
         }
+
         router.push("/");
         router.refresh();
         return;

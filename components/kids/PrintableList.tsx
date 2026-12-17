@@ -87,7 +87,7 @@ export function PrintableList({
                         <button
                           type="button"
                           aria-pressed={selectedPageId === page.id}
-                          className="text-sm font-medium text-sage-deep"
+                          className="flex min-w-0 flex-1 cursor-pointer items-center rounded-lg px-2 py-1 text-left text-sm font-medium text-sage-deep transition-colors hover:bg-sage/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                           onClick={() => onSelect(page.id)}
                         >
                           {t(

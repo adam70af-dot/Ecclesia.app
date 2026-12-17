@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { useLanguage } from "@/context/LanguageContext";
@@ -25,6 +25,8 @@ export type ProfileFormValues = {
 type ProfileFormProps = {
   userId: string;
   initialProfile: ProfileFormValues;
+  requireFirstName?: boolean;
+  onSaved?: (profile: ProfileFormValues) => void;
 };
 
 const emptyProfile: ProfileFormValues = {
@@ -44,8 +46,10 @@ const emptyProfile: ProfileFormValues = {
 export function ProfileForm({
   userId,
   initialProfile,
+  requireFirstName = false,
+  onSaved,
 }: ProfileFormProps) {
-  const { setCurrentLanguage } = useLanguage();
+  const { setCurrentLanguage, t } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<Pick<User, "id"> | null>({ id: userId });
   const [profile, setProfile] = useState(initialProfile);
@@ -58,6 +62,13 @@ export function ProfileForm({
   const [profileSaveError, setProfileSaveError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const blankProfile = useMemo(
+    () => ({
+      ...emptyProfile,
+      preferred_language: initialProfile.preferred_language,
+    }),
+    [initialProfile.preferred_language],
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -68,7 +79,7 @@ export function ProfileForm({
       const nextUser = session?.user ? { id: session.user.id } : null;
 
       if (nextUser?.id !== lastUserId) {
-        setProfile(emptyProfile);
+        setProfile(blankProfile);
         setProfileUserId(null);
         setProfileSaveError(null);
         setNotice(null);
@@ -79,7 +90,7 @@ export function ProfileForm({
     });
 
     return () => subscription.unsubscribe();
-  }, [userId]);
+  }, [blankProfile, userId]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -122,7 +133,7 @@ export function ProfileForm({
         }
 
         if (loadError?.code === "PGRST116") {
-          setProfile(emptyProfile);
+          setProfile(blankProfile);
           setProfileUserId(authenticatedUser.id);
           setProfileLoadState({
             userId: authenticatedUser.id,
@@ -168,7 +179,7 @@ export function ProfileForm({
           error:
             error instanceof Error
               ? error.message
-              : "Nie udało się pobrać danych profilu.",
+              : t("profilePage.dataLoadError"),
         });
       }
     }
@@ -178,7 +189,7 @@ export function ProfileForm({
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [blankProfile, t, user?.id]);
 
   const profileLoading = Boolean(
     user?.id &&
@@ -187,7 +198,7 @@ export function ProfileForm({
   const profileLoadError =
     profileLoadState.userId === user?.id ? profileLoadState.error : null;
   const currentProfile =
-    profileUserId === user?.id && user?.id ? profile : emptyProfile;
+    profileUserId === user?.id && user?.id ? profile : blankProfile;
   const profileReady =
     Boolean(user?.id) &&
     profileUserId === user?.id &&
@@ -210,7 +221,7 @@ export function ProfileForm({
 
     if (!user?.id || profileUserId !== user.id || !profileReady) {
       setProfileSaveError(
-        "Nie można zapisać profilu, dopóki nie zostanie potwierdzona bieżąca sesja.",
+        t("profilePage.sessionError"),
       );
       return;
     }
@@ -235,18 +246,19 @@ export function ProfileForm({
         return;
       }
 
-      setNotice("Profil został zapisany.");
+      setNotice(t("profilePage.saved"));
       const selectedLanguage = getLanguage(profile.preferred_language);
       setCurrentLanguage(selectedLanguage.code);
       window.localStorage.setItem("app_language", selectedLanguage.code);
       window.localStorage.setItem("preferred_language", selectedLanguage.code);
       document.documentElement.lang = selectedLanguage.htmlLang;
+      onSaved?.(profile);
       router.refresh();
     } catch (caughtError) {
       setProfileSaveError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Nie udało się zapisać profilu. Spróbuj ponownie.",
+          : t("profilePage.saveError"),
       );
     } finally {
       setPending(false);
@@ -267,12 +279,13 @@ export function ProfileForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="first_name" className="mb-1 block text-sm font-medium text-sage-deep">
-            Imię
+            {t("profilePage.firstName")}
           </label>
           <input
             id="first_name"
             name="first_name"
             autoComplete="given-name"
+            required={requireFirstName}
             value={currentProfile.first_name}
             onChange={(event) => updateField("first_name", event.target.value)}
             className={inputClassName}
@@ -280,7 +293,7 @@ export function ProfileForm({
         </div>
         <div>
           <label htmlFor="last_name" className="mb-1 block text-sm font-medium text-sage-deep">
-            Nazwisko
+            {t("profilePage.lastName")}
           </label>
           <input
             id="last_name"
@@ -295,7 +308,7 @@ export function ProfileForm({
 
       <div>
         <label htmlFor="city" className="mb-1 block text-sm font-medium text-sage-deep">
-          Miasto
+          {t("profilePage.city")}
         </label>
         <input
           id="city"
@@ -309,11 +322,11 @@ export function ProfileForm({
 
       <div>
         <label htmlFor="preferred-language-profile" className="mb-1 block text-sm font-medium text-sage-deep">
-          Preferowany język aplikacji
+          {t("profilePage.preferredLanguage")}
         </label>
         <LanguagePicker
           id="preferred-language-profile"
-          label="Preferowany język aplikacji"
+          label={t("profilePage.preferredLanguage")}
           value={currentProfile.preferred_language}
           onChange={(language) =>
             updateField("preferred_language", language)
@@ -323,7 +336,7 @@ export function ProfileForm({
 
       <div>
         <label htmlFor="bio" className="mb-1 block text-sm font-medium text-sage-deep">
-          Biogram / O sobie
+          {t("profilePage.bio")}
         </label>
         <textarea
           id="bio"
@@ -338,11 +351,10 @@ export function ProfileForm({
       <section className="space-y-5 rounded-3xl border border-sage/15 bg-cream/60 p-5 sm:p-6">
         <div>
           <h2 className="font-serif text-2xl text-sage-deep">
-            Ważne Daty i Rocznice
+            {t("profilePage.datesTitle")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-sage-deep/70">
-            Daty są używane zgodnie z Twoimi zgodami dotyczącymi widoczności i
-            życzeń.
+            {t("profilePage.datesDescription")}
           </p>
         </div>
 
@@ -352,7 +364,7 @@ export function ProfileForm({
               htmlFor="birth_date"
               className="mb-1 block text-sm font-medium text-sage-deep"
             >
-              Data urodzin
+              {t("profilePage.birthDate")}
             </label>
             <input
               id="birth_date"
@@ -368,7 +380,7 @@ export function ProfileForm({
               htmlFor="baptism_date"
               className="mb-1 block text-sm font-medium text-sage-deep"
             >
-              Data chrztu wiary
+              {t("profilePage.baptismDate")}
             </label>
             <input
               id="baptism_date"
@@ -386,7 +398,7 @@ export function ProfileForm({
               htmlFor="wedding_date"
               className="mb-1 block text-sm font-medium text-sage-deep"
             >
-              Data ślubu
+              {t("profilePage.weddingDate")}
             </label>
             <input
               id="wedding_date"
@@ -403,7 +415,7 @@ export function ProfileForm({
 
         <fieldset className="space-y-3 border-t border-sage/15 pt-4">
           <legend className="text-sm font-medium text-sage-deep">
-            Zgody dotyczące życzeń i widoczności
+            {t("profilePage.visibilityConsents")}
           </legend>
           <label className="flex items-start gap-3 text-sm leading-6 text-sage-deep">
             <input
@@ -415,7 +427,7 @@ export function ProfileForm({
               className="mt-1 h-4 w-4 shrink-0 rounded border-sage/40 accent-sage-deep"
             />
             <span>
-              Chcę otrzymywać automatyczne życzenia urodzinowe i rocznicowe
+              {t("profilePage.birthdayWishesConsent")}
             </span>
           </label>
           <label className="flex items-start gap-3 text-sm leading-6 text-sage-deep">
@@ -428,7 +440,7 @@ export function ProfileForm({
               className="mt-1 h-4 w-4 shrink-0 rounded border-sage/40 accent-sage-deep"
             />
             <span>
-              Zgadzam się na wyświetlanie moich urodzin członkom mojego kościoła
+              {t("profilePage.birthdayVisibilityConsent")}
             </span>
           </label>
           <label className="flex items-start gap-3 text-sm leading-6 text-sage-deep">
@@ -444,8 +456,7 @@ export function ProfileForm({
               className="mt-1 h-4 w-4 shrink-0 rounded border-sage/40 accent-sage-deep"
             />
             <span>
-              Zgadzam się na wyświetlanie mojej rocznicy chrztu i ślubu członkom
-              mojego kościoła
+              {t("profilePage.anniversariesVisibilityConsent")}
             </span>
           </label>
         </fieldset>
@@ -454,7 +465,7 @@ export function ProfileForm({
 
       {profileLoading ? (
         <p className="text-sm text-sage-deep/70" role="status">
-          Wczytywanie danych profilu…
+          {t("profilePage.loadingData")}
         </p>
       ) : null}
       {profileLoadError ? (
@@ -462,12 +473,12 @@ export function ProfileForm({
           className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
           role="alert"
         >
-          Nie udało się pobrać danych profilu: {profileLoadError}
+          {t("profilePage.loadError")} {profileLoadError}
         </p>
       ) : null}
       {profileSaveError ? (
         <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-          Nie udało się zapisać profilu: {profileSaveError}
+          {t("profilePage.saveError")} {profileSaveError}
         </p>
       ) : null}
       {notice ? (
@@ -482,10 +493,10 @@ export function ProfileForm({
         className="w-full rounded-full bg-sage-deep px-5 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
       >
         {profileLoading
-          ? "Wczytywanie…"
+          ? t("profilePage.loading")
           : pending
-            ? "Zapisywanie…"
-            : "Zapisz profil"}
+            ? t("profilePage.saving")
+            : t("profilePage.saveButton")}
       </button>
       </form>
     </>

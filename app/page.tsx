@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { HomeHeroActions } from "@/components/HomeHeroActions";
+import { KidsGalleryFeatured } from "@/components/kids/KidsGallery";
 import { useLanguage } from "@/context/LanguageContext";
 
 const features = [
@@ -94,6 +95,7 @@ export default function Home() {
         </ul>
       </section>
 
+      <KidsGalleryFeatured />
     </main>
   );
 }

@@ -56,15 +56,21 @@ stanem bazy.
 
 ## Strefa Dzieci
 
-Schemat Strefy Dzieci jest zarządzany przez migrację
-`supabase/migrations/20261217091944_add_kids_zone_schema.sql`. Wdrażaj ją i
-odświeżaj typy zgodnie z workflow Supabase CLI opisanym wyżej. Profile dzieci
+Podstawowy schemat Strefy Dzieci jest zarządzany przez migrację
+`supabase/migrations/20261217091944_add_kids_zone_schema.sql`, a publiczną galerię
+rozszerza `supabase/migrations/20261217110000_public_kids_artwork_gallery.sql`.
+Wdrażaj je i odświeżaj typy zgodnie z workflow Supabase CLI opisanym wyżej. Profile dzieci
 są podprofilami konta rodzica, a nie osobnymi kontami logowania. RLS ogranicza
-dostęp do profili i zapisanych prac do właściciela konta, a aktywne szablony są
-publiczne, aby dzieci mogły kolorować bez logowania. Goście mogą pobierać
+dostęp do profili i prywatnych prac do właściciela konta, a aktywne szablony są
+publiczne, aby dzieci mogły kolorować bez logowania. Publiczna galeria jest
+dostępna pod `/kids-gallery`; prace trafiają do niej wyłącznie po zalogowaniu i
+wyraźnej zgodzie rodzica lub opiekuna. Publiczny odczyt ujawnia tylko obraz,
+tytuł oraz opcjonalne imię i wiek zatwierdzone do publikacji. Przykładowe prace
+testowe są widoczne wyłącznie w trybie deweloperskim. Goście mogą pobierać
 kolorowanki z edytora jako PNG. Publiczna strona jest dostępna pod adresem
 `/kid-zone`; zarządzanie profilami, zapis prac na koncie i widoczny przycisk
-pobrania PDF wymagają logowania. Ponieważ pliki SVG muszą być
+pobrania PDF wymagają logowania. Zapis pracy w galerii wymaga wybranego profilu
+dziecka. Ponieważ pliki SVG muszą być
 dostarczone do przeglądarki do kolorowania, adresy plików w `public/` są
 publiczne — ukrycie przycisku pobierania nie blokuje dostępu do pliku przez
 bezpośredni adres. Umieszczaj pliki SVG/PNG/PDF w `public/kids/coloring/`;

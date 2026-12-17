@@ -118,6 +118,13 @@ export default function PrivacyPolicyPage() {
                 ogłoszeniach, udział w wydarzeniach otwartych kalendarza
                 miejskiego, przesłane grafiki profilowe.
               </li>
+              <li>
+                <strong>Strefa Dzieci:</strong> Profile dzieci i nieopublikowane
+                prace są powiązane z kontem rodzica. Po odrębnej, dobrowolnej
+                zgodzie opiekuna publiczna galeria może zawierać obraz pracy
+                oraz opcjonalne imię i wiek dziecka; zapisywany jest również
+                znacznik czasu i identyfikator konta udzielającego zgody.
+              </li>
             </ul>
             <h3 className="mt-5 text-lg font-semibold text-sage-deep">
               B. Dane Szczególnej Kategorii – Przekonania Religijne (Art. 9
@@ -171,6 +178,17 @@ export default function PrivacyPolicyPage() {
                     <td className="p-3">
                       Art. 6 ust. 1 lit. b RODO (wykonanie umowy o świadczenie
                       usług cyfrowych)
+                    </td>
+                  </tr>
+                  <tr className="border-b border-sage/15 align-top">
+                    <td className="p-3">Publikacja pracy w galerii dzieci</td>
+                    <td className="p-3">
+                      Obraz pracy, opcjonalne imię i wiek dziecka, znacznik
+                      zgody rodzica lub opiekuna
+                    </td>
+                    <td className="p-3">
+                      Art. 6 ust. 1 lit. a RODO — odrębna, dobrowolna zgoda
+                      rodzica lub opiekuna prawnego
                     </td>
                   </tr>
                   <tr className="border-b border-sage/15 align-top">
@@ -274,11 +292,16 @@ export default function PrivacyPolicyPage() {
                 opiekuna prawnego.
               </li>
               <li>
-                <strong>Strefa Dzieci:</strong> Sekcja Dzieci zawiera wyłącznie
-                bezsłowne materiały edukacyjne (kolorowanki SVG, pliki PDF do
-                druku). Serwis w tej sekcji nie zbiera od dzieci żadnych danych
-                osobowych, nie stosuje profilowania behawioralnego ani
-                śledzących plików cookies.
+                <strong>Strefa Dzieci i galeria:</strong> Dzieci mogą kolorować
+                bez logowania i nie mają własnych kont. Profile oraz prace
+                nieopublikowane są dostępne wyłącznie w koncie rodzica lub
+                opiekuna. Publikacja pracy wymaga zalogowania i odrębnej zgody;
+                opcjonalne imię i wiek zostają wtedy pokazane publicznie razem
+                z pracą. Nie należy podawać nazwiska ani innych danych
+                pozwalających zidentyfikować dziecko. Opiekun może wycofać
+                zgodę i zażądać usunięcia publikacji, kontaktując się pod
+                adresem iod@ecclesia.app. Serwis nie stosuje w tej sekcji
+                profilowania behawioralnego ani śledzących plików cookies.
               </li>
             </ol>
           </section>
@@ -324,10 +347,10 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Prawo do wycofania zgody (Art. 7 ust. 3 RODO):</strong>{" "}
-                Użytkownik może w dowolnym momencie wycofać zgodę na
-                przetwarzanie danych wrażliwych w ustawieniach profilu, co
-                pozostaje bez wpływu na zgodność z prawem przetwarzania przed
-                jej wycofaniem.
+                Użytkownik może w dowolnym momencie wycofać zgodę, w tym zgodę
+                na publikację pracy dziecka i podpisu, kontaktując się pod
+                adresem iod@ecclesia.app. Nie wpływa to na zgodność z prawem
+                przetwarzania przed wycofaniem zgody.
               </li>
             </ul>
             <p className="mt-3">
