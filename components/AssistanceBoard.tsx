@@ -1,7 +1,7 @@
 "use client";
 
 import { io } from "next/cache";
-import { type FormEvent, use, useMemo, useRef, useState } from "react";
+import { type FormEvent, use, useEffect, useMemo, useRef, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
 import { LoginPrompt } from "@/components/LoginPrompt";
@@ -24,7 +24,10 @@ export type HelpItem = {
   status: string;
   language_code: string;
   can_contact_owner?: boolean;
+  is_owner?: boolean;
 };
+
+type ListingView = "all" | "mine";
 
 type AssistanceBoardProps = {
   initialItems: HelpItem[];
@@ -66,6 +69,8 @@ export function AssistanceBoard({
   use(io());
   const { currentLanguage, t } = useLanguage();
   const [items, setItems] = useState(initialItems);
+  const [listingView, setListingView] = useState<ListingView>("all");
+  const [loadingItems, setLoadingItems] = useState(false);
   const [typeFilter, setTypeFilter] = useState<"" | HelpItem["type"]>("");
   const [selectedCity, setSelectedCity] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -82,35 +87,105 @@ export function AssistanceBoard({
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [sessionMatches, setSessionMatches] = useState(true);
   const refreshSequence = useRef(0);
+  const actionPending = useRef(false);
+
+  useEffect(() => {
+    const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
+      if ((session?.user.id ?? null) !== userId) {
+        refreshSequence.current += 1;
+        setItems([]);
+        setLoadingItems(false);
+        setSessionMatches(false);
+        setSyncError(null);
+      }
+    });
+    return () => {
+      refreshSequence.current += 1;
+      subscription.unsubscribe();
+    };
+  }, [userId]);
+
+  async function loadItems(view: ListingView, signal?: AbortSignal) {
+    const requestId = ++refreshSequence.current;
+    try {
+      const supabase = createClient();
+      if (view === "mine") {
+        const { data, error } = await supabase.auth.getUser();
+        if (error && error.name !== "AuthSessionMissingError") throw error;
+        if (!userId || data.user?.id !== userId) {
+          throw new Error(t("helpExchange.sessionChanged"));
+        }
+      }
+
+      let request = supabase.from("help_items")
+        .select("id, type, title, description, category, city, contact_info, created_at, status, language_code, user_id")
+        .order("created_at", { ascending: false });
+      request = view === "mine" && userId
+        ? request.eq("user_id", userId)
+        : request.eq("status", "active");
+      if (signal) request = request.abortSignal(signal);
+
+      const initialResult = await request;
+      let fallback = supabase.from("help_items")
+        .select("id, type, title, description, category, city, contact_info, created_at, status, user_id")
+        .order("created_at", { ascending: false });
+      fallback = view === "mine" && userId
+        ? fallback.eq("user_id", userId)
+        : fallback.eq("status", "active");
+      if (signal) fallback = fallback.abortSignal(signal);
+      const result = initialResult.error && isMissingLanguageCodeColumn(initialResult.error)
+        ? await fallback
+        : initialResult;
+      if (result.error) throw new Error(result.error.message);
+      if (signal?.aborted || requestId !== refreshSequence.current) return;
+
+      setItems((result.data ?? []).map((item) => {
+        const { user_id: ownerId, ...safeItem } = item;
+        return {
+          ...safeItem,
+          is_owner: typeof ownerId === "string" && ownerId === userId,
+          can_contact_owner: typeof ownerId === "string" && ownerId !== userId,
+          language_code: normalizeContentLanguage("language_code" in item ? item.language_code : null),
+        } as HelpItem;
+      }));
+      setSyncError(null);
+    } catch (error) {
+      if (signal?.aborted || requestId !== refreshSequence.current) return;
+      if (view === "mine") setItems([]);
+      setSyncError(error instanceof Error ? error.message : t("helpExchange.loadError"));
+    } finally {
+      if (!signal?.aborted && requestId === refreshSequence.current) {
+        setLoadingItems(false);
+      }
+    }
+  }
 
   useVisiblePolling(async (signal) => {
-    if (submitting) return;
-    const requestId = ++refreshSequence.current;
-    const supabase = createClient();
-    const initialResult = await supabase.from("help_items")
-      .select("id, type, title, description, category, city, contact_info, created_at, status, language_code, user_id")
-      .eq("status", "active").order("created_at", { ascending: false }).abortSignal(signal);
-    const result = initialResult.error && isMissingLanguageCodeColumn(initialResult.error)
-      ? await supabase.from("help_items")
-        .select("id, type, title, description, category, city, contact_info, created_at, status, user_id")
-        .eq("status", "active").order("created_at", { ascending: false }).abortSignal(signal)
-      : initialResult;
-    if (signal.aborted || requestId !== refreshSequence.current) return;
-    if (result.error) {
-      setSyncError(result.error.message);
-      return;
-    }
-    setItems((result.data ?? []).map((item) => {
-      const { user_id: ownerId, ...safeItem } = item;
-      return {
-        ...safeItem,
-        can_contact_owner: typeof ownerId === "string" && ownerId !== userId,
-        language_code: normalizeContentLanguage("language_code" in item ? item.language_code : null),
-      } as HelpItem;
-    }));
-    setSyncError(null);
+    if (actionPending.current || !sessionMatches) return;
+    await loadItems(listingView, signal);
   });
+
+  function selectListingView(
+    view: ListingView,
+    nextTypeFilter: "" | HelpItem["type"] = "",
+  ) {
+    if (view === listingView || actionPending.current) return;
+    setListingView(view);
+    setItems([]);
+    setLoadingItems(true);
+    setSyncError(null);
+    setArchiveError(null);
+    setNotice(null);
+    setTypeFilter(nextTypeFilter);
+    setSelectedCity("");
+    setSelectedCategory("");
+    setSearch("");
+    void loadItems(view);
+  }
 
   const cities = useMemo(
     () =>
@@ -145,6 +220,7 @@ export function AssistanceBoard({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loadingItems || actionPending.current || !sessionMatches) return;
     setFormError(null);
     setNotice(null);
 
@@ -153,7 +229,8 @@ export function AssistanceBoard({
       return;
     }
 
-    refreshSequence.current += 1;
+    actionPending.current = true;
+    const actionSequence = ++refreshSequence.current;
     setSubmitting(true);
 
     try {
@@ -161,6 +238,7 @@ export function AssistanceBoard({
       const { data: item, error } = await supabase
         .from("help_items")
         .insert({
+          user_id: userId,
           type: listingType,
           title: title.trim(),
           description: description.trim(),
@@ -175,12 +253,13 @@ export function AssistanceBoard({
         )
         .single();
 
+      if (actionSequence !== refreshSequence.current) return;
       if (error) {
         setFormError(error.message);
         return;
       }
 
-      setItems((current) => [item as HelpItem, ...current]);
+      setItems((current) => [{ ...item, is_owner: true } as HelpItem, ...current]);
       setListingType("need");
       setTitle("");
       setDescription("");
@@ -190,13 +269,53 @@ export function AssistanceBoard({
       setNotice(t("helpExchange.published"));
       setIsFormOpen(false);
     } catch (caughtError) {
+      if (actionSequence !== refreshSequence.current) return;
       setFormError(
         caughtError instanceof Error
           ? caughtError.message
           : t("helpExchange.submitError"),
       );
     } finally {
+      actionPending.current = false;
       setSubmitting(false);
+    }
+  }
+
+  async function archiveItem(item: HelpItem) {
+    if (!userId || !sessionMatches || loadingItems || !item.is_owner || item.status !== "active" || actionPending.current) return;
+    if (!window.confirm(t("helpExchange.archiveConfirm"))) return;
+
+    actionPending.current = true;
+    const actionSequence = ++refreshSequence.current;
+    setArchivingId(item.id);
+    setArchiveError(null);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError && authError.name !== "AuthSessionMissingError") throw authError;
+      if (auth.user?.id !== userId) throw new Error(t("helpExchange.sessionChanged"));
+      const { data, error } = await supabase.from("help_items")
+        .update({ status: "archived" })
+        .eq("id", item.id)
+        .eq("user_id", userId)
+        .eq("status", "active")
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error(t("helpExchange.archiveUnavailable"));
+      if (actionSequence !== refreshSequence.current) return;
+
+      setItems((current) => listingView === "mine"
+        ? current.map((entry) => entry.id === item.id ? { ...entry, status: "archived" } : entry)
+        : current.filter((entry) => entry.id !== item.id));
+      setNotice(t("helpExchange.archivedNotice"));
+    } catch (error) {
+      if (actionSequence !== refreshSequence.current) return;
+      setArchiveError(error instanceof Error ? error.message : t("helpExchange.archiveUnavailable"));
+    } finally {
+      actionPending.current = false;
+      setArchivingId(null);
     }
   }
 
@@ -205,9 +324,9 @@ export function AssistanceBoard({
 
   return (
     <div>
-      {syncError ? (
+      {syncError || !sessionMatches ? (
         <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
-          {t("helpExchange.loadError")} {syncError}
+          {t("helpExchange.loadError")} {sessionMatches ? syncError : t("helpExchange.sessionChanged")}
         </p>
       ) : null}
       {authError ? (
@@ -219,7 +338,7 @@ export function AssistanceBoard({
         </p>
       ) : null}
 
-      {userId ? (
+      {userId && sessionMatches ? (
         <CollapsibleForm
           id="assistance-create-panel"
           label={t("helpExchange.addListing")}
@@ -378,7 +497,7 @@ export function AssistanceBoard({
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || loadingItems || Boolean(archivingId)}
               className="mt-5 rounded-full bg-sage-deep px-5 py-3 text-sm font-medium text-cream transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
@@ -387,9 +506,9 @@ export function AssistanceBoard({
             </button>
           </form>
         </CollapsibleForm>
-      ) : (
+      ) : sessionMatches ? (
         <LoginPrompt title={t("helpExchange.loginToAdd")} />
-      )}
+      ) : null}
 
       {notice ? (
         <p
@@ -399,34 +518,59 @@ export function AssistanceBoard({
           {notice}
         </p>
       ) : null}
+      {archiveError ? (
+        <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          {t("helpExchange.archiveError")} {archiveError}
+        </p>
+      ) : null}
 
       <section className="mt-8" aria-label={t("helpExchange.listingsLabel")}>
-        <div
+        <nav
           className="flex flex-wrap gap-2"
-          aria-label={t("helpExchange.typeLabel")}
+          aria-label={t("helpExchange.listingsLabel")}
         >
-          {[
+          {([
             { value: "", label: t("helpExchange.allTypes") },
             { value: "need", label: t("helpExchange.needType") },
             { value: "offer", label: t("helpExchange.offerType") },
-          ].map((filter) => (
+          ] as const).map((filter) => (
             <button
               key={filter.value}
               type="button"
-              aria-pressed={typeFilter === filter.value}
-              onClick={() =>
-                setTypeFilter(filter.value as "" | HelpItem["type"])
-              }
+              aria-pressed={listingView === "all" && typeFilter === filter.value}
+              disabled={loadingItems}
+              onClick={() => {
+                if (listingView === "mine") {
+                  selectListingView("all", filter.value);
+                } else {
+                  setTypeFilter(filter.value);
+                }
+              }}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                typeFilter === filter.value
+                listingView === "all" && typeFilter === filter.value
                   ? "bg-sage-deep text-cream"
                   : "border border-sage/25 bg-white text-sage-deep hover:bg-sage/10"
-              }`}
+              } disabled:opacity-60`}
             >
               {filter.label}
             </button>
           ))}
-        </div>
+          {userId && sessionMatches ? (
+            <button
+              type="button"
+              aria-pressed={listingView === "mine"}
+              disabled={loadingItems || submitting || Boolean(archivingId)}
+              onClick={() => selectListingView("mine")}
+              className={`ml-auto rounded-full px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
+                listingView === "mine"
+                  ? "bg-sage-deep text-cream"
+                  : "border border-sage/25 bg-white text-sage-deep hover:bg-sage/10"
+              }`}
+            >
+              {t("helpExchange.myListings")}
+            </button>
+          ) : null}
+        </nav>
 
         <div className="mt-4 grid gap-3 rounded-3xl border border-sage/15 bg-card p-4 shadow-sm md:grid-cols-3 md:p-5">
           <div>
@@ -480,13 +624,17 @@ export function AssistanceBoard({
           </div>
         </div>
 
-        {filteredItems.length === 0 ? (
+        {loadingItems ? (
+          <p className="mt-6 rounded-3xl border border-sage/15 bg-card px-6 py-12 text-center" role="status">
+            {t("helpExchange.loading")}
+          </p>
+        ) : filteredItems.length === 0 ? (
           <div className="mt-6 rounded-3xl border border-sage/15 bg-card px-6 py-12 text-center">
             <h2 className="font-serif text-2xl text-sage-deep">
-              {t("helpExchange.noListings")}
+              {syncError || !sessionMatches ? t("helpExchange.emptyAfterError") : listingView === "mine" ? t("helpExchange.noMyListings") : t("helpExchange.noListings")}
             </h2>
             <p className="mt-2 text-sm text-sage-deep/70">
-              {t("helpExchange.noListingsHint")}
+              {!syncError && sessionMatches ? t("helpExchange.noListingsHint") : null}
             </p>
           </div>
         ) : (
@@ -508,6 +656,15 @@ export function AssistanceBoard({
                           : "helpExchange.offerType",
                       )}
                     </span>
+                    {listingView === "mine" ? (
+                      <span className="rounded-full bg-sage/10 px-3 py-1 text-xs font-medium text-sage-deep">
+                        {item.status === "archived"
+                          ? t("helpExchange.archivedStatus")
+                          : item.status === "active"
+                            ? t("helpExchange.activeStatus")
+                            : item.status}
+                      </span>
+                    ) : null}
                     <time
                       dateTime={item.created_at}
                       className="text-xs text-sage-deep/60"
@@ -559,11 +716,21 @@ export function AssistanceBoard({
                     <p className="mt-1 whitespace-pre-wrap text-sm text-sage-deep">
                       {item.contact_info}
                     </p>
-                    {userId && item.can_contact_owner ? (
+                    {userId && item.can_contact_owner && item.status === "active" ? (
                       <ChatContextButton
                         contextType="general_help"
                         contextId={item.id}
                       />
+                    ) : null}
+                    {item.is_owner && item.status === "active" ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(archivingId) || submitting}
+                        onClick={() => void archiveItem(item)}
+                        className="mt-4 rounded-full border border-sage/25 px-4 py-2 text-sm font-medium text-sage-deep transition-colors hover:bg-sage/10 disabled:opacity-60"
+                      >
+                        {t(archivingId === item.id ? "helpExchange.archiving" : "helpExchange.archiveAction")}
+                      </button>
                     ) : null}
                   </div>
                 </article>

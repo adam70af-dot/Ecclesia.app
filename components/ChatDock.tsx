@@ -12,7 +12,12 @@ import type { User } from "@supabase/supabase-js";
 import { useLanguage } from "@/context/LanguageContext";
 import { getLanguage } from "@/lib/languages";
 import type { Database } from "@/lib/database.types";
-import { getErrorMessage as extractErrorMessage } from "@/lib/errorMessage";
+import {
+  formatChatActionError,
+  getChatActionError,
+  getChatErrorMessage,
+  type ChatActionError,
+} from "@/lib/chatErrors";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/client";
 import { displayChatEmoticons } from "@/lib/chatEmoticons";
@@ -28,10 +33,6 @@ type TrustedContact = Pick<
 type ReportReason = "harassment" | "threat" | "spam" | "other";
 
 const reportReasons: ReportReason[] = ["harassment", "threat", "spam", "other"];
-
-function getErrorMessage(error: unknown, t: (key: string) => string) {
-  return `${t("chat.error")} ${extractErrorMessage(error) ?? t("chat.unknownError")}`;
-}
 
 function statusLabel(status: string, t: (key: string) => string) {
   const key = `chat.status.${status}`;
@@ -81,7 +82,7 @@ export function ChatDock() {
     useState<ReportReason>("harassment");
   const [reportDetails, setReportDetails] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | ChatActionError | null>(null);
   const selectedConversationIdRef = useRef<string | null>(null);
   const isOpenRef = useRef(isOpen);
   const conversationsFetchSequence = useRef(0);
@@ -159,7 +160,7 @@ export function ChatDock() {
     if (requestId !== trustFetchSequence.current || activeUserIdRef.current !== user.id) return;
     if (loadError) {
       setTrustedContacts(null);
-      setTrustLoadError(getErrorMessage(loadError, t));
+      setTrustLoadError(getChatErrorMessage(loadError, t));
       return;
     }
     if (!data || data.some((contact) =>
@@ -193,7 +194,7 @@ export function ChatDock() {
           activeUserIdRef.current !== user.id ||
           selectedConversationIdRef.current !== conversationId) return;
         if (loadError) {
-          setError(getErrorMessage(loadError.message, t));
+          setError(getChatErrorMessage(loadError.message, t));
           return;
         }
 
@@ -210,7 +211,7 @@ export function ChatDock() {
           activeUserIdRef.current !== user.id ||
           selectedConversationIdRef.current !== conversationId) return;
         if (readError) {
-          setError(getErrorMessage(readError.message, t));
+          setError(getChatErrorMessage(readError.message, t));
         } else {
           await refreshConversations();
         }
@@ -291,7 +292,7 @@ export function ChatDock() {
       }
       if (authError && authError.name !== "AuthSessionMissingError") {
         console.error("Could not check the chat session.", authError);
-        setError(`${t("chat.error")} ${authError.message}`);
+        setError({ kind: "error", error: authError });
       }
       updateUser(data.user);
     });
@@ -311,7 +312,7 @@ export function ChatDock() {
       activeUserIdRef.current = null;
       subscription.unsubscribe();
     };
-  }, [supabase, t]);
+  }, [supabase]);
 
   useEffect(() => {
     if (!supabase || !user) {
@@ -480,7 +481,7 @@ export function ChatDock() {
       await refreshConversations();
     } catch (caughtError) {
       setError(
-        getErrorMessage(caughtError, t),
+        getChatErrorMessage(caughtError, t),
       );
     } finally {
       setIsSavingPreference(false);
@@ -489,7 +490,7 @@ export function ChatDock() {
 
   async function handleSendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !selectedConversation || !messageDraft.trim()) {
+    if (!supabase || !user || !selectedConversation || !messageDraft.trim()) {
       return;
     }
 
@@ -510,16 +511,15 @@ export function ChatDock() {
       await loadMessages(selectedConversation.conversation_id);
       await refreshConversations();
     } catch (caughtError) {
-      setError(
-        getErrorMessage(caughtError, t),
-      );
+      const actionError = await getChatActionError(caughtError, supabase, user.id);
+      if (activeUserIdRef.current === user.id) setError(actionError);
     } finally {
       setIsSending(false);
     }
   }
 
   async function handleRequestResponse(accept: boolean) {
-    if (!supabase || !selectedConversation) {
+    if (!supabase || !user || !selectedConversation) {
       return;
     }
 
@@ -542,9 +542,8 @@ export function ChatDock() {
       );
       await refreshConversations();
     } catch (caughtError) {
-      setError(
-        getErrorMessage(caughtError, t),
-      );
+      const actionError = await getChatActionError(caughtError, supabase, user.id);
+      if (activeUserIdRef.current === user.id) setError(actionError);
     }
   }
 
@@ -573,7 +572,7 @@ export function ChatDock() {
       await refreshTrustedContacts();
     } catch (caughtError) {
       setError(
-        getErrorMessage(caughtError, t),
+        getChatErrorMessage(caughtError, t),
       );
     }
   }
@@ -598,7 +597,7 @@ export function ChatDock() {
       setNotice(t(action === "request" ? "chat.trustRequested" : action === "accept" ? "chat.trustAccepted" : "chat.trustRemoved"));
       await refreshTrustedContacts();
     } catch (caughtError) {
-      setError(getErrorMessage(caughtError, t));
+      setError(getChatErrorMessage(caughtError, t));
       await refreshTrustedContacts();
     } finally {
       setIsSavingTrust(false);
@@ -625,7 +624,7 @@ export function ChatDock() {
       await refreshConversations();
     } catch (caughtError) {
       setError(
-        getErrorMessage(caughtError, t),
+        getChatErrorMessage(caughtError, t),
       );
     }
   }
@@ -653,7 +652,7 @@ export function ChatDock() {
       setNotice(t("chat.reportSubmitted"));
     } catch (caughtError) {
       setError(
-        getErrorMessage(caughtError, t),
+        getChatErrorMessage(caughtError, t),
       );
     }
   }
@@ -703,7 +702,9 @@ export function ChatDock() {
                   className="m-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800"
                   role="alert"
                 >
-                  {error}
+                  {typeof error === "string"
+                    ? error
+                    : formatChatActionError(error, getLanguage(currentLanguage).htmlLang, t)}
                 </p>
               ) : null}
               {notice ? (

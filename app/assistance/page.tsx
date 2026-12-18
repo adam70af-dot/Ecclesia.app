@@ -78,6 +78,8 @@ async function AssistanceData() {
           const { user_id: ownerId, ...safeRecord } = record;
           return {
             ...safeRecord,
+            is_owner:
+              typeof ownerId === "string" && ownerId === authData.user?.id,
             can_contact_owner:
               typeof ownerId === "string" && ownerId !== authData.user?.id,
             language_code: normalizeContentLanguage(record.language_code),

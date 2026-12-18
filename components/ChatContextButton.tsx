@@ -1,8 +1,14 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { getErrorMessage as extractErrorMessage } from "@/lib/errorMessage";
+import { getLanguage } from "@/lib/languages";
+import {
+  formatChatActionError,
+  getChatActionError,
+  getChatErrorMessage,
+  type ChatActionError,
+} from "@/lib/chatErrors";
 import { createClient } from "@/lib/supabase/client";
 
 type ChatContextButtonProps = {
@@ -10,24 +16,33 @@ type ChatContextButtonProps = {
   contextType: "prayer_intention" | "event" | "general_help";
 };
 
-function getErrorMessage(error: unknown, t: (key: string) => string) {
-  return `${t("chat.error")} ${extractErrorMessage(error) ?? t("chat.unknownError")}`;
-}
-
 export function ChatContextButton({
   contextId,
   contextType,
 }: ChatContextButtonProps) {
-  const { t } = useLanguage();
+  const { currentLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | ChatActionError | null>(null);
+  const [errorUserId, setErrorUserId] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (!errorUserId) return;
+    const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
+      if (session?.user.id !== errorUserId) {
+        setError(null);
+        setErrorUserId(null);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [errorUserId]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setErrorUserId(null);
     setIsSending(true);
 
     try {
@@ -57,11 +72,24 @@ export function ChatContextButton({
       );
 
       if (sendError) {
+        if (sendError.message === "chat_temporarily_unavailable") {
+          const actionError = await getChatActionError(sendError, supabase, user.id);
+          const { data: currentAuth, error: currentAuthError } = await supabase.auth.getUser();
+          if (currentAuthError && currentAuthError.name !== "AuthSessionMissingError") {
+            setError(getChatErrorMessage(currentAuthError, t));
+          } else if (currentAuth.user?.id === user.id) {
+            setErrorUserId(user.id);
+            setError(actionError);
+          } else {
+            setError({ kind: "temporarily-unavailable" });
+          }
+          return;
+        }
         setError(
           sendError.message === "chat_context_unavailable" ||
             sendError.message === "chat_recipient_unavailable"
             ? t("chat.contactUnavailable")
-            : getErrorMessage(sendError, t),
+            : getChatErrorMessage(sendError, t),
         );
         return;
       }
@@ -76,7 +104,7 @@ export function ChatContextButton({
       );
     } catch (caughtError) {
       setError(
-        getErrorMessage(caughtError, t),
+        getChatErrorMessage(caughtError, t),
       );
     } finally {
       setIsSending(false);
@@ -95,6 +123,7 @@ export function ChatContextButton({
         onClick={() => {
           setIsOpen((current) => !current);
           setError(null);
+          setErrorUserId(null);
         }}
         className="rounded-full border border-sage/30 px-4 py-2 text-sm font-medium text-sage-deep transition-colors hover:bg-sage/10"
       >
@@ -124,7 +153,9 @@ export function ChatContextButton({
           />
           {error ? (
             <p className="mt-2 text-sm text-red-800" role="alert">
-              {error}
+              {typeof error === "string"
+                ? error
+                : formatChatActionError(error, getLanguage(currentLanguage).htmlLang, t)}
             </p>
           ) : null}
           <button
