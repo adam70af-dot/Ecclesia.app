@@ -69,6 +69,7 @@ async function ProfileContent() {
       <ProfileForm
         key={user.id}
         userId={user.id}
+        requireProfileBasics
         initialProfile={{
           first_name: profile?.first_name ?? "",
           last_name: profile?.last_name ?? "",

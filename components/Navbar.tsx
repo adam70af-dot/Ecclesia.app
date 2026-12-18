@@ -34,6 +34,7 @@ const kidsLink = {
 type ProfileGreeting = {
   userId: string;
   firstName: string | null;
+  lastName: string | null;
   error: string | null;
 };
 
@@ -45,10 +46,9 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const [managementOpen, setManagementOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const isSuperAdmin = user?.app_metadata?.role === "super_admin";
   const [profileGreeting, setProfileGreeting] =
     useState<ProfileGreeting | null>(null);
-  const [profileCompletionDismissedUserId, setProfileCompletionDismissedUserId] =
-    useState<string | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -120,7 +120,6 @@ export function Navbar() {
       setUser(session?.user ?? null);
       if (!session?.user) {
         setProfileGreeting(null);
-        setProfileCompletionDismissedUserId(null);
       }
     });
 
@@ -160,7 +159,9 @@ export function Navbar() {
 
         const { data, error } = await supabase
           .from("profiles")
-          .select("first_name, preferred_language, accepted_terms_at")
+          .select(
+            "first_name, last_name, preferred_language, accepted_terms_at",
+          )
           .eq("id", authenticatedUser.id)
           .maybeSingle();
 
@@ -171,6 +172,7 @@ export function Navbar() {
         setProfileGreeting({
           userId: authenticatedUser.id,
           firstName: error ? null : data?.first_name?.trim() || null,
+          lastName: error ? null : data?.last_name?.trim() || null,
           error: error?.message ?? null,
         });
         const metadataLanguage =
@@ -195,6 +197,7 @@ export function Navbar() {
         setProfileGreeting({
           userId,
           firstName: null,
+          lastName: null,
           error: error instanceof Error ? error.message : "Profile error.",
         });
       }
@@ -214,16 +217,13 @@ export function Navbar() {
     Boolean(
       user &&
         currentProfileGreeting &&
-        !currentProfileGreeting.firstName &&
-        !currentProfileGreeting.error &&
-        profileCompletionDismissedUserId !== user.id &&
-        pathname !== "/profile" &&
-        pathname !== "/login" &&
-        pathname !== "/register",
+        (!currentProfileGreeting.firstName ||
+          !currentProfileGreeting.lastName) &&
+        !currentProfileGreeting.error,
     );
   const managementActive = managementLinks.some(
     (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
-  );
+  ) || (isSuperAdmin && pathname.startsWith("/admin/chat-reports"));
 
   async function handleSignOut() {
     setLogoutError(null);
@@ -372,6 +372,26 @@ export function Navbar() {
                       </Link>
                     </li>
                   ))}
+                  {isSuperAdmin ? (
+                    <li>
+                      <Link
+                        href="/admin/chat-reports"
+                        aria-current={
+                          pathname.startsWith("/admin/chat-reports")
+                            ? "page"
+                            : undefined
+                        }
+                        onClick={() => setManagementOpen(false)}
+                        className={`block whitespace-nowrap rounded-xl px-3 py-2 text-sm transition-colors ${
+                          pathname.startsWith("/admin/chat-reports")
+                            ? "bg-sage/15 text-sage-deep"
+                            : "text-sage-deep/80 hover:bg-white"
+                        }`}
+                      >
+                        🛡️ Zgłoszenia komunikatora
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
               ) : null}
             </li>
@@ -668,6 +688,25 @@ export function Navbar() {
                     </li>
                   );
                 })}
+                {isSuperAdmin ? (
+                  <li>
+                    <Link
+                      href="/admin/chat-reports"
+                      aria-current={
+                        pathname.startsWith("/admin/chat-reports")
+                          ? "page"
+                          : undefined
+                      }
+                      className="block rounded-2xl px-3 py-2 text-sm text-sage-deep/80 hover:bg-white"
+                      onClick={() => {
+                        setOpen(false);
+                        setManagementOpen(false);
+                      }}
+                    >
+                      🛡️ Zgłoszenia komunikatora
+                    </Link>
+                  </li>
+                ) : null}
               </ul>
             </li>
           ) : null}
@@ -703,15 +742,15 @@ export function Navbar() {
       {showProfileCompletion && user ? (
         <ProfileCompletionModal
           userId={user.id}
+          email={user.email ?? null}
           preferredLanguage={currentLanguage}
-          onClose={() => setProfileCompletionDismissedUserId(user.id)}
           onSaved={(profile: ProfileFormValues) => {
             setProfileGreeting({
               userId: user.id,
               firstName: profile.first_name.trim() || null,
+              lastName: profile.last_name.trim() || null,
               error: null,
             });
-            setProfileCompletionDismissedUserId(user.id);
           }}
         />
       ) : null}

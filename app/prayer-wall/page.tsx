@@ -1,4 +1,4 @@
-import { PrayerWall } from "@/components/PrayerWall";
+import { PrayerWall, type PendingPublicPrayer } from "@/components/PrayerWall";
 import { LocalizedPageHeading } from "@/components/LocalizedPageHeading";
 import { createClient } from "@/lib/supabase/server";
 import { io } from "next/cache";
@@ -129,17 +129,14 @@ async function PrayerWallData() {
   let ownerWarning = false;
   let mySupportedPrayerIds: string[] = [];
   let ownedPrayerIds = new Set<string>();
+  let contactablePrayerIds: string[] = [];
+  let contactAvailabilityError = false;
   let prayerSupportError: string | null = null;
-  let pendingPublicPrayers: { id: string; title: string; content: string }[] = [];
+  let pendingPublicPrayers: PendingPublicPrayer[] = [];
   let moderationLoadError: string | null = null;
 
   if (isPlatformAdmin) {
-    const { data, error } = await supabase
-      .from("prayers")
-      .select("id, title, content")
-      .is("church_id", null)
-      .eq("is_approved", false)
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.rpc("list_pending_public_prayers");
     if (error) {
       moderationLoadError = error.message;
     } else {
@@ -194,6 +191,24 @@ async function PrayerWallData() {
         ownerWarning = true;
       }
     }
+
+    if (prayers.length > 0) {
+      const { data, error } = await supabase.rpc("get_contactable_prayer_ids", {
+        prayer_ids: prayers.map((prayer) => prayer.id),
+      });
+
+      if (error) {
+        console.error("Failed to load contactable prayer IDs.", error);
+        contactAvailabilityError = true;
+      } else {
+        try {
+          contactablePrayerIds = parsePrayerIds(data);
+        } catch (error) {
+          console.error("Failed to parse contactable prayer IDs.", error);
+          contactAvailabilityError = true;
+        }
+      }
+    }
   }
 
   return (
@@ -220,6 +235,8 @@ async function PrayerWallData() {
       authorName={authorName}
       profileWarning={profileWarning}
       ownerWarning={ownerWarning}
+      initialContactablePrayerIds={contactablePrayerIds}
+      initialContactAvailabilityError={contactAvailabilityError}
       authWarning={
         authError && authError.name !== "AuthSessionMissingError"
           ? authError.message

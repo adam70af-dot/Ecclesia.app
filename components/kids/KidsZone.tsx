@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Database } from "@/lib/database.types";
 import { ColoringCanvas } from "@/components/kids/ColoringCanvas";
 import { KidsStoryNarrator } from "@/components/kids/KidsStoryNarrator";
 import { ParentKidsManager } from "@/components/kids/ParentKidsManager";
 import { PrintableList } from "@/components/kids/PrintableList";
+import { createClient } from "@/lib/supabase/client";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 type KidProfile = Database["public"]["Tables"]["kids_profiles"]["Row"];
 type ColoringPage = Database["public"]["Tables"]["coloring_pages"]["Row"];
@@ -38,6 +40,49 @@ export function KidsZone({
   const [canvasInstance, setCanvasInstance] = useState(0);
   const [artworks, setArtworks] = useState(initialArtworks);
   const [loadedArtwork, setLoadedArtwork] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
+  const profileMutationPending = useRef(false);
+
+  useVisiblePolling(async (signal) => {
+    if (!parentId || profileMutationPending.current) return;
+    const requestId = ++refreshSequence.current;
+    const supabase = createClient();
+    const [profilesResult, artworkResult] = await Promise.all([
+      supabase.from("kids_profiles").select("*").eq("parent_id", parentId)
+        .order("created_at").abortSignal(signal),
+      supabase.from("kids_artworks")
+        .select("id, title, created_at, parent_id, kids_profile_id, coloring_page_id, is_public, public_approved_at, public_approved_by, public_child_age, public_child_name")
+        .eq("parent_id", parentId).order("created_at", { ascending: false }).abortSignal(signal),
+    ]);
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    const loadError = profilesResult.error ?? artworkResult.error;
+    if (loadError) {
+      setSyncError(loadError.message);
+      return;
+    }
+
+    const metadata = artworkResult.data ?? [];
+    const knownArtworks = new Map(artworks.map((artwork) => [artwork.id, artwork]));
+    const missingIds = metadata.filter((item) => !knownArtworks.has(item.id)).map((item) => item.id);
+    if (missingIds.length > 0) {
+      const { data, error } = await supabase.from("kids_artworks").select("*")
+        .eq("parent_id", parentId).in("id", missingIds).abortSignal(signal);
+      if (signal.aborted || requestId !== refreshSequence.current) return;
+      if (error) {
+        setSyncError(error.message);
+        return;
+      }
+      for (const artwork of data ?? []) knownArtworks.set(artwork.id, artwork);
+    }
+
+    setProfiles(profilesResult.data ?? []);
+    setArtworks(metadata.flatMap((item) => {
+      const existing = knownArtworks.get(item.id);
+      return existing ? [{ ...existing, ...item }] : [];
+    }));
+    setSyncError(null);
+  }, 30_000);
 
   const selectedProfile =
     profiles.find((profile) => profile.id === selectedProfileId) ?? null;
@@ -73,6 +118,7 @@ export function KidsZone({
   }
 
   function addArtwork(artwork: Artwork) {
+    refreshSequence.current += 1;
     setArtworks((current) => [artwork, ...current]);
   }
 
@@ -87,6 +133,11 @@ export function KidsZone({
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
+      {syncError ? (
+        <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+          {t("kids.refreshError")} {syncError}
+        </p>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <header className="rounded-3xl border border-sage/15 bg-card p-6 shadow-sm sm:p-8">
           <p className="text-sm font-semibold tracking-wide text-sage uppercase">
@@ -114,6 +165,10 @@ export function KidsZone({
             selectedProfileId={selectedProfileId}
             onSelect={selectProfile}
             onProfilesChange={updateProfiles}
+            onPendingChange={(pending) => {
+              profileMutationPending.current = pending;
+              refreshSequence.current += 1;
+            }}
           />
         ) : (
           <section className="rounded-3xl border border-sage/15 bg-card p-5 shadow-sm sm:p-6">

@@ -5,8 +5,10 @@ import { MembershipBadge } from "@/components/MembershipBadge";
 import { getSeatUsagePercentage } from "@/lib/leaderSeatUsage";
 import { isAdminRole, type ManagerRole } from "@/lib/churchRoles";
 import type { PendingChurchMember } from "@/lib/teamMembershipFilters";
+import { loadManagedTeams, mergeManagedTeams } from "@/lib/teamData";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 type LeaderRole = "media" | "events" | "community";
 
@@ -46,6 +48,7 @@ export type ApprovedMember = {
 
 type TeamDashboardProps = {
   churches: ManagedChurch[];
+  userId: string;
 };
 
 const leaderRoles: { value: LeaderRole; label: string }[] = [
@@ -61,17 +64,91 @@ const planLabels: Record<string, string> = {
   premium: "Premium",
 };
 
-export function TeamDashboard({ churches }: TeamDashboardProps) {
+export function TeamDashboard({ churches: initialChurches, userId }: TeamDashboardProps) {
+  const [churches, setChurches] = useState(initialChurches);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
+  const activeActions = useRef(0);
+  const sessionUserId = useRef<string | null>(userId);
+
+  useEffect(() => {
+    let active = true;
+    refreshSequence.current += 1;
+    queueMicrotask(() => {
+      if (active && sessionUserId.current === userId) setChurches(initialChurches);
+    });
+    return () => { active = false; };
+  }, [initialChurches, userId]);
+
+  useEffect(() => {
+    sessionUserId.current = userId;
+    const { data: { subscription } } = createClient().auth.onAuthStateChange((_event, session) => {
+      sessionUserId.current = session?.user.id ?? null;
+      if (sessionUserId.current !== userId) {
+        refreshSequence.current += 1;
+        setChurches([]);
+        setSyncError("Sesja użytkownika uległa zmianie.");
+      }
+    });
+    return () => {
+      refreshSequence.current += 1;
+      subscription.unsubscribe();
+    };
+  }, [userId]);
+
+  useVisiblePolling(async (signal) => {
+    if (activeActions.current > 0) return;
+    const requestId = ++refreshSequence.current;
+    try {
+      const supabase = createClient();
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error && error.name !== "AuthSessionMissingError") throw error;
+      if (!user || user.id !== userId) {
+        if (!signal.aborted && requestId === refreshSequence.current) setChurches([]);
+        throw new Error("Sesja użytkownika uległa zmianie.");
+      }
+      const teams = await loadManagedTeams(supabase, userId);
+      if (signal.aborted || requestId !== refreshSequence.current) return;
+      const partialFailure = teams.some((team) =>
+        team.leadersError || team.pendingMembersError || team.membersError || team.usedLeaderSeats === null,
+      );
+      setChurches((previous) => mergeManagedTeams(previous, teams));
+      setSyncError(partialFailure ? "Część danych mogła nie zostać zaktualizowana." : null);
+    } catch (error) {
+      if (signal.aborted || requestId !== refreshSequence.current) return;
+      console.error("Nie udało się odświeżyć zespołu.", error);
+      setSyncError(error instanceof Error ? error.message : "Nie udało się odświeżyć zespołu.");
+    }
+  }, 30_000);
+
+  function onWorkingChange(working: boolean) {
+    activeActions.current += working ? 1 : -1;
+    refreshSequence.current += 1;
+  }
+
   return (
     <div className="space-y-8">
+      {syncError ? (
+        <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+          Nie udało się odświeżyć zespołu: {syncError}
+        </p>
+      ) : null}
+      {churches.length === 0 ? (
+        <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+          Brak potwierdzonych uprawnień do zarządzania zespołem.
+        </p>
+      ) : null}
       {churches.map((church) => (
-        <ChurchTeamPanel key={church.id} church={church} />
+        <ChurchTeamPanel key={church.id} church={church} onWorkingChange={onWorkingChange} />
       ))}
     </div>
   );
 }
 
-function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
+function ChurchTeamPanel({ church, onWorkingChange }: {
+  church: ManagedChurch;
+  onWorkingChange: (working: boolean) => void;
+}) {
   const router = useRouter();
   const { leaders, pendingMembers, usedLeaderSeats } = church;
   const [isRefreshing, startRefresh] = useTransition();
@@ -109,6 +186,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
     const actionId = `${member.membership_id}:${status}`;
     setError(null);
     setNotice(null);
+    onWorkingChange(true);
     setWorkingAction(actionId);
 
     try {
@@ -139,6 +217,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       );
     } finally {
       setWorkingAction(null);
+      onWorkingChange(false);
     }
   }
 
@@ -151,6 +230,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
 
     setError(null);
     setNotice(null);
+    onWorkingChange(true);
     setWorkingAction(`${member.membership_id}:leader`);
 
     try {
@@ -177,6 +257,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       );
     } finally {
       setWorkingAction(null);
+      onWorkingChange(false);
     }
   }
 
@@ -187,6 +268,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
 
     setError(null);
     setNotice(null);
+    onWorkingChange(true);
     setWorkingAction(`${member.membership_id}:reject`);
 
     try {
@@ -212,12 +294,14 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       );
     } finally {
       setWorkingAction(null);
+      onWorkingChange(false);
     }
   }
 
   async function saveLeaderRole(leader: TeamLeader) {
     setError(null);
     setNotice(null);
+    onWorkingChange(true);
     setWorkingAction(leader.membership_id);
 
     try {
@@ -245,12 +329,14 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       );
     } finally {
       setWorkingAction(null);
+      onWorkingChange(false);
     }
   }
 
   async function demoteLeader(leader: TeamLeader) {
     setError(null);
     setNotice(null);
+    onWorkingChange(true);
     setWorkingAction(leader.membership_id);
 
     try {
@@ -276,6 +362,7 @@ function ChurchTeamPanel({ church }: { church: ManagedChurch }) {
       );
     } finally {
       setWorkingAction(null);
+      onWorkingChange(false);
     }
   }
 

@@ -1,12 +1,13 @@
 "use client";
 
 import { io } from "next/cache";
-import { type FormEvent, use, useEffect, useState } from "react";
+import { type FormEvent, use, useEffect, useEffectEvent, useRef, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
 import { createClient } from "@/lib/supabase/client";
 import { getLanguage, languages } from "@/lib/languages";
 import { useLanguage } from "@/context/LanguageContext";
+import { ChatContextButton } from "@/components/ChatContextButton";
 
 type Prayer = {
   id: string;
@@ -28,6 +29,13 @@ type Prayer = {
 type PrayerRecord = Omit<Prayer, "is_owner">;
 type PrayerTab = "active" | "mine" | "answered";
 type PrayerUpdate = Partial<Pick<Prayer, "status" | "expires_at">>;
+const rejectionReasons = ["profanity", "offensive", "personal_data", "safety", "other"] as const;
+type RejectionReason = (typeof rejectionReasons)[number];
+type PrayerRejection = { prayer_id: string; reason: RejectionReason; note: string | null };
+export type PendingPublicPrayer = Pick<
+  Prayer,
+  "id" | "title" | "content" | "author_name" | "is_anonymous"
+>;
 
 type PrayerWallProps = {
   initialPrayers: Prayer[];
@@ -35,7 +43,7 @@ type PrayerWallProps = {
   churchId: string | null;
   moderatedChurchIds: string[];
   isPlatformAdmin: boolean;
-  initialPendingPublicPrayers: { id: string; title: string; content: string }[];
+  initialPendingPublicPrayers: PendingPublicPrayer[];
   moderationLoadError: string | null;
   mySupportedPrayerIds: string[];
   prayerSupportError: string | null;
@@ -44,6 +52,8 @@ type PrayerWallProps = {
   profileWarning: string | null;
   ownerWarning: boolean;
   authWarning: string | null;
+  initialContactablePrayerIds: string[];
+  initialContactAvailabilityError: boolean;
 };
 
 function formatCreatedAt(value: string, locale: string) {
@@ -74,6 +84,25 @@ function getErrorMessage(error: unknown) {
   }
 
   return "Wystąpił nieoczekiwany błąd.";
+}
+
+function getPrayerAuthorLabel(
+  prayer: Pick<Prayer, "is_anonymous" | "author_name">,
+  t: (key: string) => string,
+) {
+  return prayer.is_anonymous
+    ? t("prayerWall.anonymousName")
+    : prayer.author_name || t("prayerWall.userName");
+}
+
+function isRejectionReason(value: string): value is RejectionReason {
+  return rejectionReasons.some((reason) => reason === value);
+}
+
+function getExpirationDate(expirationDays: string) {
+  return new Date(
+    Date.now() + Number(expirationDays) * 24 * 60 * 60 * 1000,
+  ).toISOString();
 }
 
 function parsePrayerRecord(value: unknown): PrayerRecord {
@@ -152,12 +181,22 @@ export function PrayerWall({
   profileWarning,
   ownerWarning,
   authWarning,
+  initialContactablePrayerIds,
+  initialContactAvailabilityError,
 }: PrayerWallProps) {
   const { currentLanguage, t } = useLanguage();
   use(io());
   const [prayers, setPrayers] = useState(initialPrayers);
+  const [contactablePrayerIds, setContactablePrayerIds] = useState(
+    () => new Set(initialContactablePrayerIds),
+  );
+  const [contactAvailabilityError, setContactAvailabilityError] = useState(
+    initialContactAvailabilityError,
+  );
   const [pendingPublicPrayers, setPendingPublicPrayers] = useState(initialPendingPublicPrayers);
   const [moderatingPrayerId, setModeratingPrayerId] = useState<string | null>(null);
+  const [moderationError, setModerationError] = useState<string | null>(null);
+  const [myRejections, setMyRejections] = useState<Map<string, PrayerRejection>>(() => new Map());
   const [currentTime, setCurrentTime] = useState(0);
   const [activeTab, setActiveTab] = useState<PrayerTab>("active");
   const [loadingPrayers, setLoadingPrayers] = useState(false);
@@ -180,6 +219,10 @@ export function PrayerWall({
     prayerSupportError,
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const prayerFetchSequence = useRef(0);
+  const moderationFetchSequence = useRef(0);
+  const prayerBackgroundPending = useRef(false);
+  const moderationBackgroundPending = useRef(false);
 
   useEffect(() => {
     const updateCurrentTime = () => setCurrentTime(Date.now());
@@ -188,28 +231,53 @@ export function PrayerWall({
     return () => window.clearInterval(intervalId);
   }, []);
 
-  async function handleTabSelect(tab: PrayerTab) {
+  async function handleTabSelect(tab: PrayerTab, background = false) {
     if (tab === "mine" && !userId) {
       setNotice(t("prayerWall.loginToMine"));
       return;
     }
 
-    setActiveTab(tab);
-    setLoadingPrayers(true);
-    setPrayerListError(null);
-    setNotice(null);
+    const requestId = ++prayerFetchSequence.current;
+    if (!background) {
+      setActiveTab(tab);
+      setLoadingPrayers(true);
+      setPrayerListError(null);
+      setNotice(null);
+    }
 
     try {
       const supabase = createClient();
       let rows: PrayerRecord[] = [];
       let ownedPrayerIds = new Set<string>();
+      let availableContactIds = new Set<string>();
+      let availabilityError = false;
+      let supportedIds: Set<string> | null = null;
+      const rejections = new Map<string, PrayerRejection>();
+
+      if (userId) {
+        const { data, error } = await supabase.from("prayer_supports")
+          .select("prayer_request_id").eq("user_id", userId);
+        if (error) throw error;
+        supportedIds = new Set((data ?? [])
+          .map((support) => support.prayer_request_id)
+          .filter((id): id is string => id !== null));
+      }
 
       if (tab === "mine") {
-        const { data, error } = await supabase.rpc("get_my_prayers");
-        if (error) {
-          throw error;
+        const [prayersResult, rejectionsResult] = await Promise.all([
+          supabase.rpc("get_my_prayers"),
+          supabase.rpc("get_my_prayer_rejections"),
+        ]);
+        if (prayersResult.error) throw prayersResult.error;
+        if (rejectionsResult.error) throw rejectionsResult.error;
+        if (!rejectionsResult.data) throw new Error(t("prayerWall.rejectionLoadError"));
+        rows = parsePrayerRecords(prayersResult.data ?? []);
+        for (const rejection of rejectionsResult.data) {
+          if (!isRejectionReason(rejection.reason)) {
+            throw new Error(t("prayerWall.rejectionLoadError"));
+          }
+          rejections.set(rejection.prayer_id, { ...rejection, reason: rejection.reason });
         }
-        rows = parsePrayerRecords(data ?? []);
         ownedPrayerIds = new Set(rows.map((prayer) => prayer.id));
       } else {
         let request = supabase
@@ -252,6 +320,28 @@ export function PrayerWall({
         }
       }
 
+      if (userId && tab === "active" && rows.length > 0) {
+        const { data, error } = await supabase.rpc("get_contactable_prayer_ids", {
+          prayer_ids: rows.map((prayer) => prayer.id),
+        });
+        if (error) {
+          console.error("Failed to load contactable prayer IDs.", error);
+          availabilityError = true;
+        } else {
+          try {
+            availableContactIds = new Set(parsePrayerIds(data));
+          } catch (error) {
+            console.error("Failed to parse contactable prayer IDs.", error);
+            availabilityError = true;
+          }
+        }
+      }
+      if (requestId !== prayerFetchSequence.current) return;
+      setPrayerListError(null);
+      if (supportedIds) setMySupportedPrayerIds(supportedIds);
+      setContactAvailabilityError(availabilityError);
+      setContactablePrayerIds(availableContactIds);
+      setMyRejections(rejections);
       setPrayers(
         rows.map((prayer) => ({
           ...prayer,
@@ -260,16 +350,72 @@ export function PrayerWall({
         })),
       );
     } catch (error) {
+      if (requestId !== prayerFetchSequence.current) return;
       console.error(`Failed to load ${tab} prayer requests.`, error);
       setPrayerListError(getErrorMessage(error));
-      setPrayers([]);
+      if (!background) {
+        setMyRejections(new Map());
+        setPrayers([]);
+      }
     } finally {
-      setLoadingPrayers(false);
+      if (requestId === prayerFetchSequence.current) setLoadingPrayers(false);
     }
+  }
+
+  const refreshVisiblePrayers = useEffectEvent(() => {
+    if (document.visibilityState !== "visible" || loadingPrayers || submitting ||
+      moderatingPrayerId || prayingFor.size || updatingPrayerIds.size) return;
+    if (!prayerBackgroundPending.current) {
+      prayerBackgroundPending.current = true;
+      void handleTabSelect(activeTab, true).finally(() => {
+        prayerBackgroundPending.current = false;
+      });
+    }
+    if (isPlatformAdmin && !moderationBackgroundPending.current) {
+      moderationBackgroundPending.current = true;
+      const requestId = ++moderationFetchSequence.current;
+      void (async () => {
+        try {
+          const { data, error } = await createClient().rpc("list_pending_public_prayers");
+          if (requestId !== moderationFetchSequence.current) return;
+          if (error) {
+            setModerationError(error.message);
+          } else {
+            setPendingPublicPrayers(data ?? []);
+            setModerationError(null);
+          }
+        } catch (error) {
+          if (requestId === moderationFetchSequence.current) {
+            setModerationError(getErrorMessage(error));
+          }
+        } finally {
+          moderationBackgroundPending.current = false;
+        }
+      })();
+    }
+  });
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => refreshVisiblePrayers(), 15_000);
+    const onVisibilityChange = () => refreshVisiblePrayers();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      prayerFetchSequence.current += 1;
+      moderationFetchSequence.current += 1;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
+  function invalidatePrayerRefresh() {
+    prayerFetchSequence.current += 1;
+    setLoadingPrayers(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    invalidatePrayerRefresh();
+    moderationFetchSequence.current += 1;
     setFormError(null);
     setNotice(null);
 
@@ -277,9 +423,7 @@ export function PrayerWall({
 
     try {
       const supabase = createClient();
-      const expiresAt = new Date(
-        Date.now() + Number(expirationDays) * 24 * 60 * 60 * 1000,
-      ).toISOString();
+      const expiresAt = getExpirationDate(expirationDays);
       const { error: insertError } = await supabase
         .from("prayers")
         .insert({
@@ -302,12 +446,7 @@ export function PrayerWall({
       }
 
       if (!churchId && isPlatformAdmin) {
-        const { data, error } = await supabase
-          .from("prayers")
-          .select("id, title, content")
-          .is("church_id", null)
-          .eq("is_approved", false)
-          .order("created_at", { ascending: false });
+        const { data, error } = await supabase.rpc("list_pending_public_prayers");
         if (error) {
           setPrayerError(error.message);
         } else {
@@ -315,7 +454,7 @@ export function PrayerWall({
         }
       }
 
-      await handleTabSelect("active");
+      await handleTabSelect(!churchId && userId ? "mine" : "active");
       setTitle("");
       setContent("");
       setExpirationDays("30");
@@ -340,7 +479,9 @@ export function PrayerWall({
   }
 
   async function approvePublicPrayer(id: string) {
-    setPrayerError(null);
+    invalidatePrayerRefresh();
+    moderationFetchSequence.current += 1;
+    setModerationError(null);
     setModeratingPrayerId(id);
     try {
       const { error } = await createClient().rpc("moderate_public_prayer", {
@@ -350,9 +491,39 @@ export function PrayerWall({
       if (error) throw error;
       setPendingPublicPrayers((current) => current.filter((prayer) => prayer.id !== id));
       await handleTabSelect("active");
-      setNotice("Intencja została zatwierdzona.");
+      setNotice(t("prayerWall.moderationApproved"));
     } catch (error) {
-      setPrayerError(getErrorMessage(error));
+      setModerationError(getErrorMessage(error));
+    } finally {
+      setModeratingPrayerId(null);
+    }
+  }
+
+  async function rejectPublicPrayer(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const reason = formData.get("reason");
+    const note = formData.get("note");
+    if (typeof reason !== "string" || !isRejectionReason(reason) || typeof note !== "string" || note.length > 500) {
+      setModerationError(t("prayerWall.rejectionInvalid"));
+      return;
+    }
+
+    invalidatePrayerRefresh();
+    moderationFetchSequence.current += 1;
+    setModerationError(null);
+    setModeratingPrayerId(id);
+    try {
+      const { error } = await createClient().rpc("reject_public_prayer", {
+        target_prayer_id: id,
+        rejection_reason: reason,
+        rejection_note: note,
+      });
+      if (error) throw error;
+      setPendingPublicPrayers((current) => current.filter((prayer) => prayer.id !== id));
+      setNotice(t("prayerWall.rejectionSent"));
+    } catch (error) {
+      setModerationError(getErrorMessage(error));
     } finally {
       setModeratingPrayerId(null);
     }
@@ -364,36 +535,56 @@ export function PrayerWall({
     successMessage: string,
   ) {
     const prayer = prayers.find((item) => item.id === prayerId);
-    if (!prayer || !canModerate(prayer) || updatingPrayerIds.has(prayerId)) {
+    if (
+      !prayer ||
+      (!prayer.is_owner && !canModerate(prayer)) ||
+      updatingPrayerIds.has(prayerId)
+    ) {
       return;
     }
 
+    invalidatePrayerRefresh();
     setUpdatingPrayerIds((current) => new Set(current).add(prayerId));
     setPrayerError(null);
     setNotice(null);
 
     try {
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("prayers")
-        .update(updates)
-        .eq("id", prayerId)
-        .select("id")
-        .maybeSingle();
+      const action = updates.status === "answered" ? "answered" : "extend";
+      let expiresAt = updates.expires_at ?? prayer.expires_at;
 
-      if (error) {
-        throw error;
-      }
-      if (!data) {
-        throw new Error("Nie udało się zaktualizować tej intencji.");
+      if (prayer.is_owner) {
+        const { data, error } = await supabase.rpc("manage_own_prayer", {
+          target_prayer_id: prayerId,
+          action,
+        }).single();
+        if (error) throw error;
+        if (data.updated_expires_at !== null) {
+          expiresAt = data.updated_expires_at;
+        } else if (action === "extend") {
+          throw new Error("Nie udało się potwierdzić nowego terminu intencji.");
+        }
+      } else {
+        const { data, error } = await supabase
+          .from("prayers")
+          .update(updates)
+          .eq("id", prayerId)
+          .select("id")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          throw new Error("Nie udało się zaktualizować tej intencji.");
+        }
       }
 
       setPrayers((current) => {
-        if (updates.status === "answered" && activeTab === "active") {
+        if (action === "answered" && activeTab === "active") {
           return current.filter((item) => item.id !== prayerId);
         }
         return current.map((item) =>
-          item.id === prayerId ? { ...item, ...updates } : item,
+          item.id === prayerId
+            ? { ...item, status: action === "answered" ? "answered" : item.status, expires_at: expiresAt }
+            : item,
         );
       });
       setNotice(successMessage);
@@ -416,6 +607,7 @@ export function PrayerWall({
       return;
     }
 
+    invalidatePrayerRefresh();
     const hasSupported = mySupportedPrayerIds.has(prayerId);
     const previousCount = prayer.prayer_count;
     const nextCount = hasSupported
@@ -529,6 +721,14 @@ export function PrayerWall({
           {t("prayerWall.ownerError")}
         </p>
       ) : null}
+      {contactAvailabilityError ? (
+        <p
+          className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          role="alert"
+        >
+          {t("chat.contactCheckError")}
+        </p>
+      ) : null}
       {prayerListError ? (
         <p
           className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
@@ -559,6 +759,12 @@ export function PrayerWall({
             <p className="mt-2 text-sm leading-6 text-sage-deep/70">
               {t("prayerWall.formDescription")}
             </p>
+            {!churchId ? (
+              <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                {t("prayerWall.moderationInfo")}
+                {!userId ? ` ${t("prayerWall.guestModerationInfo")}` : null}
+              </p>
+            ) : null}
 
             <div className="mt-5 space-y-4">
               <div>
@@ -647,28 +853,60 @@ export function PrayerWall({
 
       {isPlatformAdmin ? (
         <section className="mt-8 rounded-3xl border border-sage/15 bg-card p-5">
-          <h2 className="font-serif text-2xl text-sage-deep">Intencje oczekujące na moderację</h2>
+          <h2 className="font-serif text-2xl text-sage-deep">{t("prayerWall.moderationTitle")}</h2>
           {moderationLoadError ? (
             <p role="alert" className="mt-3 text-sm text-red-800">
-              Nie udało się pobrać intencji: {moderationLoadError}
+              {t("prayerWall.moderationLoadError")} {moderationLoadError}
             </p>
           ) : pendingPublicPrayers.length === 0 ? (
-            <p className="mt-3 text-sm text-sage-deep/70">Brak oczekujących intencji.</p>
+            <p className="mt-3 text-sm text-sage-deep/70">{t("prayerWall.moderationEmpty")}</p>
           ) : (
             <ul className="mt-4 space-y-3">
               {pendingPublicPrayers.map((prayer) => (
                 <li key={prayer.id} className="rounded-2xl bg-white p-4">
                   <p className="font-medium text-sage-deep">{prayer.title}</p>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-sage-deep/75">{prayer.content}</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-sage-deep/75">
+                    {t("prayerWall.moderationAuthor")}: {getPrayerAuthorLabel(prayer, t)}
+                  </p>
                   <button type="button" disabled={moderatingPrayerId !== null}
                     onClick={() => void approvePublicPrayer(prayer.id)}
                     className="mt-3 rounded-full bg-sage-deep px-4 py-2 text-sm text-white disabled:opacity-60">
-                    {moderatingPrayerId === prayer.id ? "Zatwierdzanie…" : "Zatwierdź"}
+                    {moderatingPrayerId === prayer.id ? t("prayerWall.moderationWorking") : t("prayerWall.moderationApprove")}
                   </button>
+                  <form className="mt-4 border-t border-sage/15 pt-4" onSubmit={(event) => void rejectPublicPrayer(event, prayer.id)}>
+                    <label htmlFor={`rejection-reason-${prayer.id}`} className="block text-sm font-medium text-sage-deep">
+                      {t("prayerWall.rejectionReason")}
+                    </label>
+                    <select id={`rejection-reason-${prayer.id}`} name="reason" required defaultValue=""
+                      disabled={moderatingPrayerId !== null}
+                      className="mt-1 w-full rounded-xl border border-sage/25 bg-white px-3 py-2 text-sm text-sage-deep">
+                      <option value="" disabled>{t("prayerWall.rejectionChoose")}</option>
+                      {rejectionReasons.map((reason) => (
+                        <option key={reason} value={reason}>{t(`prayerWall.rejectionReasons.${reason}`)}</option>
+                      ))}
+                    </select>
+                    <label htmlFor={`rejection-note-${prayer.id}`} className="mt-3 block text-sm font-medium text-sage-deep">
+                      {t("prayerWall.rejectionNote")}
+                    </label>
+                    <textarea id={`rejection-note-${prayer.id}`} name="note" maxLength={500} rows={2}
+                      disabled={moderatingPrayerId !== null}
+                      className="mt-1 w-full rounded-xl border border-sage/25 bg-white px-3 py-2 text-sm text-sage-deep" />
+                    <p className="mt-1 text-xs text-sage-deep/70">{t("prayerWall.rejectionNoteHint")}</p>
+                    <button type="submit" disabled={moderatingPrayerId !== null}
+                      className="mt-3 rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-800 disabled:cursor-wait disabled:opacity-60">
+                      {moderatingPrayerId === prayer.id ? t("prayerWall.moderationWorking") : t("prayerWall.rejectionAction")}
+                    </button>
+                  </form>
                 </li>
               ))}
             </ul>
           )}
+          {moderationError ? (
+            <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+              {t("prayerWall.moderationActionError")} {moderationError}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -745,9 +983,14 @@ export function PrayerWall({
               const hasExpired =
                 currentTime > 0 &&
                 new Date(prayer.expires_at).getTime() <= currentTime;
-              const isActive = prayer.status === "active" && !hasExpired;
+              const rejection = myRejections.get(prayer.id);
+              const isPendingModeration =
+                prayer.church_id === null && !prayer.is_approved && !rejection;
+              const isActive = prayer.status === "active" && !hasExpired && !rejection;
               const statusLabel =
-                prayer.status === "answered"
+                rejection
+                  ? t("prayerWall.rejectedStatus")
+                  : prayer.status === "answered"
                   ? t("prayerWall.answeredStatus")
                   : hasExpired
                     ? t("prayerWall.expiredStatus")
@@ -762,13 +1005,18 @@ export function PrayerWall({
                       <span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-medium text-sage-deep">
                         {statusLabel}
                       </span>
+                      {isPendingModeration && prayer.is_owner ? (
+                        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">
+                          {t("prayerWall.moderationNotice")}
+                        </span>
+                      ) : null}
                       {prayer.is_anonymous ? (
                         <span className="rounded-full bg-sage/15 px-3 py-1 text-xs font-medium text-sage-deep">
-                          {t("prayerWall.anonymousName")}
+                          {getPrayerAuthorLabel(prayer, t)}
                         </span>
                       ) : (
                         <span className="text-sm font-medium text-sage-deep">
-                          {prayer.author_name || t("prayerWall.userName")}
+                          {getPrayerAuthorLabel(prayer, t)}
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-sage/10 px-3 py-1 text-xs font-medium text-sage-deep">
@@ -818,6 +1066,15 @@ export function PrayerWall({
                       </>
                     )}
                   </ContentTranslator>
+                  {rejection ? (
+                    <div className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900">
+                      <p><strong>{t("prayerWall.rejectionReason")}:</strong> {t(`prayerWall.rejectionReasons.${rejection.reason}`)}</p>
+                      {rejection.note ? (
+                        <p className="mt-2 whitespace-pre-wrap break-words"><strong>{t("prayerWall.rejectionNote")}:</strong> {rejection.note}</p>
+                      ) : null}
+                      <p className="mt-2">{t("prayerWall.rejectedHelp")}</p>
+                    </div>
+                  ) : null}
                   <p className="mt-3 text-xs text-sage-deep/60">
                     {t("prayerWall.expiresAt")}{" "}
                     {formatCreatedAt(
@@ -831,6 +1088,7 @@ export function PrayerWall({
                     disabled={
                       !userId ||
                       !isActive ||
+                      isPendingModeration ||
                       Boolean(prayerSupportError) ||
                       prayingFor.has(prayer.id)
                     }
@@ -843,11 +1101,13 @@ export function PrayerWall({
                     title={
                       !isActive
                         ? t("prayerWall.inactivePrayer")
-                        : !userId
-                          ? t("prayerWall.loginToPray")
-                          : prayerSupportError
-                            ? t("prayerWall.supportLoadFailed")
-                            : undefined
+                        : isPendingModeration
+                          ? t("prayerWall.moderationNotice")
+                          : !userId
+                            ? t("prayerWall.loginToPray")
+                            : prayerSupportError
+                              ? t("prayerWall.supportLoadFailed")
+                              : undefined
                     }
                   >
                     {!isActive
@@ -859,7 +1119,20 @@ export function PrayerWall({
                           : `🔒 ${t("prayerWall.loginToHelp")} (${totalPrayersCount})`}
                   </button>
 
-                  {canModerate(prayer) && prayer.status === "active" ? (
+                  {userId &&
+                  !prayer.is_owner &&
+                  contactablePrayerIds.has(prayer.id) &&
+                  !prayer.is_anonymous &&
+                  prayer.is_public &&
+                  prayer.is_approved &&
+                  isActive ? (
+                    <ChatContextButton
+                      contextType="prayer_intention"
+                      contextId={prayer.id}
+                    />
+                  ) : null}
+
+                  {!rejection && (prayer.is_owner || canModerate(prayer)) && prayer.status === "active" ? (
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button
                         type="button"

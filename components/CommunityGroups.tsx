@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useMemo, useRef, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
 import { LoginPrompt } from "@/components/LoginPrompt";
@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/client";
 import { formatMeetingDay } from "@/lib/dateUtils";
 import { getLanguage } from "@/lib/languages";
 import { useLanguage } from "@/context/LanguageContext";
+import { isMissingLanguageCodeColumn, normalizeContentLanguage } from "@/lib/contentLanguage";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 export type SmallGroup = {
   id: string;
@@ -94,6 +96,32 @@ export function CommunityGroups({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
+
+  useVisiblePolling(async (signal) => {
+    if (submitting) return;
+    const requestId = ++refreshSequence.current;
+    const supabase = createClient();
+    const initialResult = await supabase.from("small_groups")
+      .select("id, name, description, category, meeting_time, location, city, contact_info, created_at, language_code")
+      .order("created_at", { ascending: false }).abortSignal(signal);
+    const result = initialResult.error && isMissingLanguageCodeColumn(initialResult.error)
+      ? await supabase.from("small_groups")
+        .select("id, name, description, category, meeting_time, location, city, contact_info, created_at")
+        .order("created_at", { ascending: false }).abortSignal(signal)
+      : initialResult;
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    if (result.error) {
+      setSyncError(result.error.message);
+      return;
+    }
+    setGroups((result.data ?? []).map((group) => ({
+      ...group,
+      language_code: normalizeContentLanguage("language_code" in group ? group.language_code : null),
+    })) as SmallGroup[]);
+    setSyncError(null);
+  });
 
   const cities = useMemo(
     () =>
@@ -135,6 +163,7 @@ export function CommunityGroups({
       return;
     }
 
+    refreshSequence.current += 1;
     setSubmitting(true);
 
     try {
@@ -201,6 +230,11 @@ export function CommunityGroups({
 
   return (
     <div>
+      {syncError ? (
+        <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+          {t("community.loadError")} {syncError}
+        </p>
+      ) : null}
       {authError ? (
         <p
           className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"

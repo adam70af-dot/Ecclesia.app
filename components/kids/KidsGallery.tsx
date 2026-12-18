@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/client";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 type Artwork = Database["public"]["Tables"]["kids_artworks"]["Row"];
 type GalleryItem = Pick<
@@ -355,9 +356,11 @@ export function KidsGallery() {
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
 
   const loadPage = useCallback(
     async (offset: number, replace: boolean) => {
+      const requestId = ++refreshSequence.current;
       try {
         const { data, error: queryError } = await createClient()
           .from("kids_artworks")
@@ -370,6 +373,7 @@ export function KidsGallery() {
           throw queryError;
         }
 
+        if (requestId !== refreshSequence.current) return;
         const page = data ?? [];
         setError(null);
         setArtworks((current) =>
@@ -378,13 +382,16 @@ export function KidsGallery() {
         setNextOffset(offset + page.length);
         setHasMore(page.length === PAGE_SIZE);
       } catch (caughtError) {
+        if (requestId !== refreshSequence.current) return;
         setError(getErrorMessage(caughtError, t("kids.galleryLoadError")));
         if (replace) {
           setArtworks(demoArtworks);
         }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (requestId === refreshSequence.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [demoArtworks, t],
@@ -402,6 +409,26 @@ export function KidsGallery() {
       active = false;
     };
   }, [loadPage]);
+
+  useVisiblePolling(async (signal) => {
+    if (loading || loadingMore) return;
+    const requestId = ++refreshSequence.current;
+    const limit = Math.max(nextOffset, PAGE_SIZE);
+    const { data, error: queryError } = await createClient()
+      .from("kids_artworks").select("id,title,public_child_name,public_child_age")
+      .eq("is_public", true).order("id", { ascending: false })
+      .range(0, limit).abortSignal(signal);
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    if (queryError) {
+      setError(getErrorMessage(queryError, t("kids.galleryLoadError")));
+      return;
+    }
+    const page = data ?? [];
+    setArtworks([...demoArtworks, ...page.slice(0, limit)]);
+    setNextOffset(Math.min(page.length, limit));
+    setHasMore(page.length > limit);
+    setError(null);
+  }, 30_000);
 
   return (
     <section className="mx-auto w-full max-w-6xl">

@@ -35,7 +35,7 @@ async function AssistanceData() {
     supabase
       .from("help_items")
       .select(
-        "id, type, title, description, category, city, contact_info, created_at, status, language_code",
+        "id, type, title, description, category, city, contact_info, created_at, status, language_code, user_id",
       )
       .eq("status", "active")
       .order("created_at", { ascending: false }),
@@ -49,7 +49,7 @@ async function AssistanceData() {
     const fallbackResult = await supabase
       .from("help_items")
       .select(
-        "id, type, title, description, category, city, contact_info, created_at, status",
+        "id, type, title, description, category, city, contact_info, created_at, status, user_id",
       )
       .eq("status", "active")
       .order("created_at", { ascending: false });
@@ -75,8 +75,11 @@ async function AssistanceData() {
       initialItems={
         (items ?? []).map((item) => {
           const record = item as Record<string, unknown>;
+          const { user_id: ownerId, ...safeRecord } = record;
           return {
-            ...record,
+            ...safeRecord,
+            can_contact_owner:
+              typeof ownerId === "string" && ownerId !== authData.user?.id,
             language_code: normalizeContentLanguage(record.language_code),
           };
         }) as HelpItem[]

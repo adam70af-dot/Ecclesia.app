@@ -519,8 +519,8 @@ export function ColoringCanvas({
           p_coloring_page_id: page.id,
           p_title: t("kids.artworkTitle"),
           p_artwork_data: dataUrl,
-          p_public_child_name: publicChildName.trim() || null,
-          p_public_child_age: age,
+          p_public_child_name: publicChildName.trim() || undefined,
+          p_public_child_age: age ?? undefined,
           p_parent_consent: parentConsent,
         });
 

@@ -25,7 +25,8 @@ export type ProfileFormValues = {
 type ProfileFormProps = {
   userId: string;
   initialProfile: ProfileFormValues;
-  requireFirstName?: boolean;
+  requireProfileBasics?: boolean;
+  resetBirthdayWishesConsent?: boolean;
   onSaved?: (profile: ProfileFormValues) => void;
 };
 
@@ -46,7 +47,8 @@ const emptyProfile: ProfileFormValues = {
 export function ProfileForm({
   userId,
   initialProfile,
-  requireFirstName = false,
+  requireProfileBasics = false,
+  resetBirthdayWishesConsent = false,
   onSaved,
 }: ProfileFormProps) {
   const { setCurrentLanguage, t } = useLanguage();
@@ -54,6 +56,7 @@ export function ProfileForm({
   const [user, setUser] = useState<Pick<User, "id"> | null>({ id: userId });
   const [profile, setProfile] = useState(initialProfile);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const [namesLockedUserId, setNamesLockedUserId] = useState<string | null>(null);
   const [profileLoadState, setProfileLoadState] = useState<{
     userId: string;
     loading: boolean;
@@ -81,6 +84,7 @@ export function ProfileForm({
       if (nextUser?.id !== lastUserId) {
         setProfile(blankProfile);
         setProfileUserId(null);
+        setNamesLockedUserId(null);
         setProfileSaveError(null);
         setNotice(null);
         lastUserId = nextUser?.id ?? "";
@@ -135,6 +139,7 @@ export function ProfileForm({
         if (loadError?.code === "PGRST116") {
           setProfile(blankProfile);
           setProfileUserId(authenticatedUser.id);
+          setNamesLockedUserId(null);
           setProfileLoadState({
             userId: authenticatedUser.id,
             loading: false,
@@ -155,7 +160,9 @@ export function ProfileForm({
           birth_date: data.birth_date ?? "",
           baptism_date: data.baptism_date ?? "",
           wedding_date: data.wedding_date ?? "",
-          allow_birthday_wishes: data.allow_birthday_wishes ?? false,
+          allow_birthday_wishes: resetBirthdayWishesConsent
+            ? false
+            : (data.allow_birthday_wishes ?? false),
           show_birthday_in_church: data.show_birthday_in_church ?? false,
           show_anniversaries_in_church:
             data.show_anniversaries_in_church ?? false,
@@ -163,6 +170,11 @@ export function ProfileForm({
               (data.preferred_language as LanguageCode) || "PL",
         });
         setProfileUserId(authenticatedUser.id);
+        setNamesLockedUserId(
+          data.first_name?.trim() && data.last_name?.trim()
+            ? authenticatedUser.id
+            : null,
+        );
         setProfileLoadState({
           userId: authenticatedUser.id,
           loading: false,
@@ -189,7 +201,7 @@ export function ProfileForm({
     return () => {
       active = false;
     };
-  }, [blankProfile, t, user?.id]);
+  }, [blankProfile, resetBirthdayWishesConsent, t, user?.id]);
 
   const profileLoading = Boolean(
     user?.id &&
@@ -199,11 +211,15 @@ export function ProfileForm({
     profileLoadState.userId === user?.id ? profileLoadState.error : null;
   const currentProfile =
     profileUserId === user?.id && user?.id ? profile : blankProfile;
+  const requiresBirthDate =
+    currentProfile.allow_birthday_wishes ||
+    currentProfile.show_birthday_in_church;
   const profileReady =
     Boolean(user?.id) &&
     profileUserId === user?.id &&
     !profileLoading &&
     !profileLoadError;
+  const namesLocked = Boolean(user?.id && namesLockedUserId === user.id);
 
   function updateField<Key extends keyof ProfileFormValues>(
     key: Key,
@@ -226,14 +242,36 @@ export function ProfileForm({
       return;
     }
 
+    if (
+      requireProfileBasics &&
+      (!profile.first_name.trim() || !profile.last_name.trim())
+    ) {
+      setProfileSaveError(t("profilePage.nameRequired"));
+      return;
+    }
+
+    if (
+      (profile.allow_birthday_wishes || profile.show_birthday_in_church) &&
+      !profile.birth_date
+    ) {
+      setProfileSaveError(t("profilePage.birthDateRequired"));
+      return;
+    }
+
     setPending(true);
 
     try {
       const supabase = createClient();
+      const firstName = namesLocked ? profile.first_name : profile.first_name.trim();
+      const lastName = namesLocked ? profile.last_name : profile.last_name.trim();
       const { error: saveError } = await supabase.from("profiles").upsert(
         {
           id: user.id,
           ...profile,
+          first_name: firstName,
+          last_name: lastName,
+          city: profile.city.trim(),
+          bio: profile.bio.trim(),
           birth_date: profile.birth_date || null,
           baptism_date: profile.baptism_date || null,
           wedding_date: profile.wedding_date || null,
@@ -242,17 +280,25 @@ export function ProfileForm({
       );
 
       if (saveError) {
-        setProfileSaveError(saveError.message);
+        setProfileSaveError(
+          saveError.message === "profile_name_locked"
+            ? t("profilePage.nameLockedHint")
+            : saveError.message,
+        );
         return;
       }
 
+      setProfile((current) => ({ ...current, first_name: firstName, last_name: lastName }));
+      if (firstName.trim() && lastName.trim()) {
+        setNamesLockedUserId(user.id);
+      }
       setNotice(t("profilePage.saved"));
       const selectedLanguage = getLanguage(profile.preferred_language);
       setCurrentLanguage(selectedLanguage.code);
       window.localStorage.setItem("app_language", selectedLanguage.code);
       window.localStorage.setItem("preferred_language", selectedLanguage.code);
       document.documentElement.lang = selectedLanguage.htmlLang;
-      onSaved?.(profile);
+      onSaved?.({ ...profile, first_name: firstName, last_name: lastName });
       router.refresh();
     } catch (caughtError) {
       setProfileSaveError(
@@ -266,7 +312,7 @@ export function ProfileForm({
   }
 
   const inputClassName =
-    "w-full rounded-2xl border border-sage/25 bg-white px-4 py-3 text-sage-deep outline-none ring-sage/40 focus:ring-2";
+    "w-full rounded-2xl border border-sage/25 bg-white px-4 py-3 text-sage-deep outline-none ring-sage/40 focus:ring-2 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-sage-deep/70";
 
   return (
     <>
@@ -285,7 +331,9 @@ export function ProfileForm({
             id="first_name"
             name="first_name"
             autoComplete="given-name"
-            required={requireFirstName}
+            maxLength={80}
+            required={requireProfileBasics}
+            disabled={namesLocked}
             value={currentProfile.first_name}
             onChange={(event) => updateField("first_name", event.target.value)}
             className={inputClassName}
@@ -299,12 +347,25 @@ export function ProfileForm({
             id="last_name"
             name="last_name"
             autoComplete="family-name"
+            maxLength={80}
+            required={requireProfileBasics}
+            disabled={namesLocked}
             value={currentProfile.last_name}
             onChange={(event) => updateField("last_name", event.target.value)}
             className={inputClassName}
           />
         </div>
       </div>
+      {namesLocked ? (
+        <p className="text-sm text-sage-deep/70" role="status">
+          {t("profilePage.nameLockedHint")}
+        </p>
+      ) : null}
+      {requireProfileBasics ? (
+        <p className="text-sm text-sage-deep/70">
+          {t("profilePage.nameVerificationHint")}
+        </p>
+      ) : null}
 
       <div>
         <label htmlFor="city" className="mb-1 block text-sm font-medium text-sage-deep">
@@ -314,6 +375,7 @@ export function ProfileForm({
           id="city"
           name="city"
           autoComplete="address-level2"
+          maxLength={100}
           value={currentProfile.city}
           onChange={(event) => updateField("city", event.target.value)}
           className={inputClassName}
@@ -342,6 +404,7 @@ export function ProfileForm({
           id="bio"
           name="bio"
           rows={5}
+          maxLength={1000}
           value={currentProfile.bio}
           onChange={(event) => updateField("bio", event.target.value)}
           className={`${inputClassName} resize-y`}
@@ -370,6 +433,7 @@ export function ProfileForm({
               id="birth_date"
               name="birth_date"
               type="date"
+              required={requiresBirthDate}
               value={currentProfile.birth_date}
               onChange={(event) => updateField("birth_date", event.target.value)}
               className={inputClassName}
@@ -412,6 +476,11 @@ export function ProfileForm({
             />
           </div>
         </div>
+        {requiresBirthDate ? (
+          <p className="text-sm text-sage-deep/70">
+            {t("profilePage.birthDateRequired")}
+          </p>
+        ) : null}
 
         <fieldset className="space-y-3 border-t border-sage/15 pt-4">
           <legend className="text-sm font-medium text-sage-deep">

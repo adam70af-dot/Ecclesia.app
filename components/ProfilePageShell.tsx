@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 
 type ProfilePageShellProps = {
@@ -24,6 +25,18 @@ export function ProfilePageShell({
   if (loading) {
     return (
       <section className={sectionClassName}>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="font-serif text-3xl text-sage-deep">
+            {t("auth.profile")}
+          </h1>
+          <Link
+            href="/"
+            aria-label={t("common.close")}
+            className="rounded-full border border-sage/25 px-3 py-1 text-xl leading-7 text-sage-deep hover:bg-white"
+          >
+            ×
+          </Link>
+        </div>
         <p className="text-sm text-sage-deep/70">
           {t("profilePage.loading")}
         </p>
@@ -34,9 +47,18 @@ export function ProfilePageShell({
   if (error) {
     return (
       <section className={sectionClassName}>
-        <h1 className="font-serif text-3xl text-sage-deep">
-          {t("auth.profile")}
-        </h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="font-serif text-3xl text-sage-deep">
+            {t("auth.profile")}
+          </h1>
+          <Link
+            href="/"
+            aria-label={t("common.close")}
+            className="rounded-full border border-sage/25 px-3 py-1 text-xl leading-7 text-sage-deep hover:bg-white"
+          >
+            ×
+          </Link>
+        </div>
         <p
           className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
           role="alert"
@@ -49,15 +71,26 @@ export function ProfilePageShell({
 
   return (
     <section className={sectionClassName}>
-      <p className="text-sm font-medium tracking-wide text-sage uppercase">
-        {t("profilePage.accountLabel")}
-      </p>
-      <h1 className="mt-2 font-serif text-3xl text-sage-deep sm:text-4xl">
-        {t("auth.profile")}
-      </h1>
-      {email ? (
-        <p className="mt-2 text-sm text-sage-deep/70">{email}</p>
-      ) : null}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium tracking-wide text-sage uppercase">
+            {t("profilePage.accountLabel")}
+          </p>
+          <h1 className="mt-2 font-serif text-3xl text-sage-deep sm:text-4xl">
+            {t("auth.profile")}
+          </h1>
+          {email ? (
+            <p className="mt-2 text-sm text-sage-deep/70">{email}</p>
+          ) : null}
+        </div>
+        <Link
+          href="/"
+          aria-label={t("common.close")}
+          className="rounded-full border border-sage/25 px-3 py-1 text-xl leading-7 text-sage-deep hover:bg-white"
+        >
+          ×
+        </Link>
+      </div>
       {children}
     </section>
   );

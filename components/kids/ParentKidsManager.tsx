@@ -13,6 +13,7 @@ type ParentKidsManagerProps = {
   selectedProfileId: string | null;
   onSelect: (profileId: string | null) => void;
   onProfilesChange: (profiles: KidProfile[]) => void;
+  onPendingChange: (pending: boolean) => void;
 };
 
 export function ParentKidsManager({
@@ -21,6 +22,7 @@ export function ParentKidsManager({
   selectedProfileId,
   onSelect,
   onProfilesChange,
+  onPendingChange,
 }: ParentKidsManagerProps) {
   const { t } = useLanguage();
   const [displayName, setDisplayName] = useState("");
@@ -30,6 +32,7 @@ export function ParentKidsManager({
   async function addProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    onPendingChange(true);
     setPending(true);
 
     try {
@@ -55,6 +58,7 @@ export function ParentKidsManager({
       );
     } finally {
       setPending(false);
+      onPendingChange(false);
     }
   }
 
@@ -64,6 +68,7 @@ export function ParentKidsManager({
     }
 
     setError(null);
+    onPendingChange(true);
     setPending(true);
 
     try {
@@ -92,6 +97,7 @@ export function ParentKidsManager({
       );
     } finally {
       setPending(false);
+      onPendingChange(false);
     }
   }
 

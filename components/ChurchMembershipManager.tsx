@@ -9,7 +9,8 @@ import {
 } from "@/components/MembershipBadge";
 import { useLanguage } from "@/context/LanguageContext";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 type ChurchOption = {
   id: string;
@@ -106,7 +107,7 @@ export function ChurchMembershipManager({
   churches,
   initialMemberships,
   initialRequests,
-  requestError,
+  requestError: initialRequestError,
 }: ChurchMembershipManagerProps) {
   const { t } = useLanguage();
   const router = useRouter();
@@ -121,7 +122,37 @@ export function ChurchMembershipManager({
     null,
   );
   const [membershipError, setMembershipError] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState(initialRequestError);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
+
+  useEffect(() => () => { refreshSequence.current += 1; }, [userId]);
+
+  useVisiblePolling(async (signal) => {
+    if (adding || workingMembershipId) return;
+    const requestId = ++refreshSequence.current;
+    const supabase = createClient();
+    const [membershipResult, requestResult] = await Promise.all([
+      supabase.from("church_memberships")
+        .select("id, user_id, church_id, status, is_primary, church_role, leader_role, role_in_church")
+        .eq("user_id", userId).abortSignal(signal),
+      supabase.rpc("get_church_membership_requests").abortSignal(signal),
+    ]);
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    if (membershipResult.error) {
+      setSyncError(membershipResult.error.message);
+    } else {
+      setMemberships((membershipResult.data ?? []) as ChurchMembership[]);
+      setSyncError(null);
+    }
+    if (requestResult.error) {
+      setRequestError(requestResult.error.message);
+    } else {
+      setRequests((requestResult.data ?? []) as MembershipRequest[]);
+      setRequestError(null);
+    }
+  });
 
   const existingChurchIds = useMemo(
     () => new Set(memberships.map((membership) => membership.church_id)),
@@ -173,6 +204,7 @@ export function ChurchMembershipManager({
       return;
     }
 
+    refreshSequence.current += 1;
     setAdding(true);
 
     try {
@@ -239,6 +271,7 @@ export function ChurchMembershipManager({
   async function setPrimaryChurch(membershipId: string) {
     setMembershipError(null);
     setNotice(null);
+    refreshSequence.current += 1;
     setWorkingMembershipId(membershipId);
 
     try {
@@ -274,6 +307,7 @@ export function ChurchMembershipManager({
   async function confirmMembership(membershipId: string) {
     setMembershipError(null);
     setNotice(null);
+    refreshSequence.current += 1;
     setWorkingMembershipId(membershipId);
 
     try {
@@ -464,12 +498,12 @@ export function ChurchMembershipManager({
         </p>
       )}
 
-      {membershipError ? (
+      {membershipError || syncError ? (
         <p
           className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800"
           role="alert"
         >
-          {membershipError}
+          {membershipError ?? syncError}
         </p>
       ) : null}
       {notice ? (

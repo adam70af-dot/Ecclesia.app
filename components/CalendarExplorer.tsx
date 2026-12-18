@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { useLanguage } from "@/context/LanguageContext";
+import { ChatContextButton } from "@/components/ChatContextButton";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 export type CalendarEvent = {
   id: string | number;
-  church_id: string;
+  church_id: string | null;
   title: string;
   description: string | null;
   category: string | null;
@@ -23,7 +25,8 @@ export type CalendarEvent = {
   location?: string | null;
   language_code?: LanguageCode | string | null;
   has_translation?: boolean | null;
-  translation_languages?: LanguageCode[] | null;
+  translation_languages?: string[] | null;
+  can_contact_organizer?: boolean;
   churches: {
     name: string | null;
     city: string | null;
@@ -54,11 +57,66 @@ function getCategory(category: string | null): (typeof categories)[number] {
   return categories.find((knownCategory) => knownCategory === category) ?? "Inne";
 }
 
-export function CalendarExplorer({ events }: CalendarExplorerProps) {
+function isCalendarEvent(value: unknown): value is CalendarEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const event = value as Record<string, unknown>;
+  const nullableString = (item: unknown) => item === null || typeof item === "string";
+  const church = event.churches;
+  return (typeof event.id === "string" || typeof event.id === "number") &&
+    nullableString(event.church_id) && typeof event.title === "string" &&
+    nullableString(event.description) && nullableString(event.category) &&
+    typeof event.event_date === "string" && nullableString(event.end_date) &&
+    nullableString(event.city) && nullableString(event.address) &&
+    (event.language_code == null || typeof event.language_code === "string") &&
+    (event.has_translation == null || typeof event.has_translation === "boolean") &&
+    (event.visibility == null || event.visibility === "global" || event.visibility === "internal") &&
+    typeof event.formatted_event_date === "string" &&
+    typeof event.formatted_end_date === "string" &&
+    (event.translation_languages == null ||
+      (Array.isArray(event.translation_languages) &&
+        event.translation_languages.every((language: unknown) => typeof language === "string"))) &&
+    (church === null || (typeof church === "object" && church !== null &&
+      "name" in church && nullableString(church.name) &&
+      "city" in church && nullableString(church.city)));
+}
+
+export function CalendarExplorer({ events: initialEvents }: CalendarExplorerProps) {
   const { currentLanguage, t } = useLanguage();
+  const [events, setEvents] = useState(initialEvents);
+  const [refreshError, setRefreshError] = useState(false);
+  const refreshSequence = useRef(0);
   const [search, setSearch] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    refreshSequence.current += 1;
+    queueMicrotask(() => {
+      if (active) setEvents(initialEvents);
+    });
+    return () => { active = false; };
+  }, [initialEvents]);
+
+  useVisiblePolling(async (signal) => {
+    const requestId = ++refreshSequence.current;
+    try {
+      const response = await fetch("/api/calendar/updates", { signal, cache: "no-store" });
+      if (!response.ok) throw new Error(`Calendar refresh failed (${response.status}).`);
+      const payload: unknown = await response.json();
+      if (typeof payload !== "object" || payload === null || !("events" in payload) ||
+        !Array.isArray(payload.events) || !payload.events.every(isCalendarEvent)) {
+        throw new Error("Invalid calendar response.");
+      }
+      if (signal.aborted || requestId !== refreshSequence.current) return;
+      setEvents(payload.events);
+      setRefreshError(false);
+    } catch (error) {
+      if (signal.aborted || requestId !== refreshSequence.current) return;
+      console.error("Failed to refresh calendar.", error);
+      setRefreshError(true);
+    }
+  }, 30_000);
 
   const cities = useMemo(
     () =>
@@ -98,6 +156,11 @@ export function CalendarExplorer({ events }: CalendarExplorerProps) {
 
   return (
     <div>
+      {refreshError ? (
+        <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+          {t("calendar.refreshError")}
+        </p>
+      ) : null}
       <div className="grid gap-3 rounded-3xl border border-sage/15 bg-card p-4 shadow-sm md:grid-cols-3 md:p-5">
         <div>
           <label htmlFor="event-search" className="sr-only">
@@ -246,6 +309,12 @@ export function CalendarExplorer({ events }: CalendarExplorerProps) {
                   <p className="mt-4 flex-1 text-sm leading-6 text-sage-deep/75">
                     {event.description || t("calendar.noDescription")}
                   </p>
+                  {event.can_contact_organizer ? (
+                    <ChatContextButton
+                      contextType="event"
+                      contextId={String(event.id)}
+                    />
+                  ) : null}
                 </article>
               </li>
             );

@@ -105,7 +105,14 @@ export default function PrivacyPolicyPage() {
             <ul className="mt-3 list-disc space-y-2 pl-6">
               <li>
                 <strong>Dane identyfikacyjne:</strong> Imię, nazwisko, nazwa
-                użytkownika, adres e-mail, numer telefonu (opcjonalnie).
+                użytkownika, miejscowość, adres e-mail, numer telefonu
+                (opcjonalnie).
+              </li>
+              <li>
+                <strong>Obsługa zgłoszeń do wspólnot:</strong> Imię i nazwisko
+                pomagają uprawnionym liderom rozpoznać zgłoszenie jako członka
+                lub sympatyka wspólnoty. Nie weryfikujemy tych danych na
+                podstawie dokumentów tożsamości.
               </li>
               <li>
                 <strong>Dane techniczne i sesyjne:</strong> Adres IP, dane
@@ -140,8 +147,11 @@ export default function PrivacyPolicyPage() {
             <ul className="mt-3 list-disc space-y-2 pl-6">
               <li>Przynależność do konkretnej wspólnoty kościelnej lub wyznaniowej.</li>
               <li>
-                Treść intencji modlitewnych publikowanych na Ścianie Modlitwy
-                (imiennie lub anonimowo).
+                Treść intencji modlitewnych zgłaszanych i publikowanych na
+                Ścianie Modlitwy (imiennie lub anonimowo), a także decyzje
+                moderacyjne z powodem i ewentualną uwagą. Powód i uwaga nie są
+                publiczne; są dostępne autorowi powiązanego konta oraz
+                uprawnionej administracji.
               </li>
               <li>
                 Treść prywatnych wiadomości przesyłanych w komunikatorze w
@@ -194,18 +204,21 @@ export default function PrivacyPolicyPage() {
                   <tr className="border-b border-sage/15 align-top">
                     <td className="p-3">Przetwarzanie danych o przekonaniach religijnych</td>
                     <td className="p-3">
-                      Przynależność do kościoła, intencje modlitewne
+                      Przynależność do kościoła, intencje modlitewne oraz
+                      treść wiadomości po odrębnym włączeniu komunikatora
                     </td>
                     <td className="p-3">
                       Art. 9 ust. 2 lit. a RODO (wyraźna, dobrowolna zgoda
-                      użytkownika) oraz Art. 9 ust. 2 lit. d RODO
+                      użytkownika; komunikator wymaga osobnego opt-in) oraz
+                      Art. 9 ust. 2 lit. d RODO
                       (działalność kościelna/wyznaniowa)
                     </td>
                   </tr>
                   <tr className="border-b border-sage/15 align-top">
-                    <td className="p-3">Zapewnienie bezpieczeństwa i Strażnik AI</td>
+                    <td className="p-3">Obsługa zgłoszeń i bezpieczeństwo komunikacji</td>
                     <td className="p-3">
-                      Treść wpisów, wiadomości prywatne, rejestr zdarzeń
+                      Wybrana wiadomość przekazana w zgłoszeniu, jego powód,
+                      opcjonalne wyjaśnienie i rejestr dostępu
                     </td>
                     <td className="p-3">
                       Art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes –
@@ -227,53 +240,36 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="font-serif text-2xl text-sage-deep">
-              4. Automatyczna Analiza i Moderacja Treści (Strażnik AI &
-              Human-in-the-Loop)
+              4. Komunikator i ręczna obsługa zgłoszeń
             </h2>
             <p className="mt-3">
-              W celu zapewnienia bezpiecznego środowiska wolnego od obelg, mowy
-              nienawiści, podrywu czy ataków na światopogląd, serwis
-              wykorzystuje zautomatyzowane algorytmy analizy treści (Strażnik
-              AI):
+              Komunikator jest dobrowolny i uruchamia się go osobno. Użytkownik
+              może wycofać tę zgodę przez wyłączenie komunikatora. Nowe
+              rozmowy rozpoczynają się od zaproszenia związanego z konkretnym
+              wpisem i wymagają akceptacji odbiorcy. Treści wiadomości nie są
+              analizowane przez AI ani używane do automatycznego profilowania.
             </p>
-            <ol className="mt-3 list-decimal space-y-3 pl-6">
+            <p className="mt-3">
+              Na potrzeby zaufanych kontaktów przechowujemy identyfikatory obu
+              uczestników, osobę zapraszającą, status zaproszenia lub zaufania
+              oraz daty utworzenia i zmiany. Relację widzą jej uczestnicy; każdy
+              może ją usunąć, a blokada usuwa ją automatycznie. Status nie
+              zmienia zasad zgłoszeń i nie zapewnia szyfrowania end-to-end.
+            </p>
+            <ul className="mt-3 list-disc space-y-3 pl-6">
               <li>
-                <strong>Zakres Analizy:</strong>
-                <ul className="mt-2 list-disc space-y-2 pl-6">
-                  <li>
-                    Przesyłane intencje modlitewne, treści ogłoszeń oraz
-                    wiadomości w komunikatorze prywatnym są analizowane pod
-                    kątem wykrywania wulgaryzmów, mowy nienawiści, pasywnej
-                    agresji oraz wzorców nękania (masowe niechciane
-                    wiadomości).
-                  </li>
-                </ul>
+                Zgłoszenie przekazuje wybraną wiadomość, powód i opcjonalne
+                wyjaśnienie uprawnionemu administratorowi platformy. Dostęp do
+                zgłoszeń jest rejestrowany; cała historia rozmowy nie jest
+                dołączana automatycznie.
               </li>
               <li>
-                <strong>
-                  Zasada Interwencji Człowieka (Human-in-the-Loop - Art. 22
-                  RODO):
-                </strong>
-                <ul className="mt-2 list-disc space-y-2 pl-6">
-                  <li>
-                    Zgodnie z art. 22 RODO użytkownik ma prawo nie podlegać
-                    decyzji opartej wyłącznie na zautomatyzowanym
-                    przetwarzaniu, która wywołuje wobec niego skutki prawne.
-                  </li>
-                  <li>
-                    Strażnik AI nie podejmuje ostatecznych decyzji o trwałym
-                    usunięciu konta. Algorytm w pierwszej kolejności sugeruje
-                    użytkownikowi przeredagowanie treści przed publikacją lub
-                    kieruje wpis do kwarantanny.
-                  </li>
-                  <li>
-                    Ostateczną decyzję o zablokowaniu konta lub odrzuceniu
-                    treści zawsze podejmuje ludzki moderator, pastor lub
-                    administrator kościoła.
-                  </li>
-                </ul>
+                Administrator rozpatruje zgłoszenie ręcznie i może je zamknąć
+                bez działania albo czasowo wstrzymać wysyłanie wiadomości z
+                konta na okres od 1 do 72 godzin. System nie stosuje
+                automatycznych zawieszeń ani trwałych blokad kont.
               </li>
-            </ol>
+            </ul>
           </section>
 
           <section>

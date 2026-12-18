@@ -1,13 +1,16 @@
 "use client";
 
 import { io } from "next/cache";
-import { type FormEvent, use, useMemo, useState } from "react";
+import { type FormEvent, use, useMemo, useRef, useState } from "react";
 import { CollapsibleForm } from "@/components/CollapsibleForm";
 import { ContentTranslator } from "@/components/ContentTranslator";
 import { LoginPrompt } from "@/components/LoginPrompt";
+import { ChatContextButton } from "@/components/ChatContextButton";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/context/LanguageContext";
 import { getLanguage } from "@/lib/languages";
+import { isMissingLanguageCodeColumn, normalizeContentLanguage } from "@/lib/contentLanguage";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 export type HelpItem = {
   id: string;
@@ -20,6 +23,7 @@ export type HelpItem = {
   created_at: string;
   status: string;
   language_code: string;
+  can_contact_owner?: boolean;
 };
 
 type AssistanceBoardProps = {
@@ -77,6 +81,36 @@ export function AssistanceBoard({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
+
+  useVisiblePolling(async (signal) => {
+    if (submitting) return;
+    const requestId = ++refreshSequence.current;
+    const supabase = createClient();
+    const initialResult = await supabase.from("help_items")
+      .select("id, type, title, description, category, city, contact_info, created_at, status, language_code, user_id")
+      .eq("status", "active").order("created_at", { ascending: false }).abortSignal(signal);
+    const result = initialResult.error && isMissingLanguageCodeColumn(initialResult.error)
+      ? await supabase.from("help_items")
+        .select("id, type, title, description, category, city, contact_info, created_at, status, user_id")
+        .eq("status", "active").order("created_at", { ascending: false }).abortSignal(signal)
+      : initialResult;
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    if (result.error) {
+      setSyncError(result.error.message);
+      return;
+    }
+    setItems((result.data ?? []).map((item) => {
+      const { user_id: ownerId, ...safeItem } = item;
+      return {
+        ...safeItem,
+        can_contact_owner: typeof ownerId === "string" && ownerId !== userId,
+        language_code: normalizeContentLanguage("language_code" in item ? item.language_code : null),
+      } as HelpItem;
+    }));
+    setSyncError(null);
+  });
 
   const cities = useMemo(
     () =>
@@ -119,6 +153,7 @@ export function AssistanceBoard({
       return;
     }
 
+    refreshSequence.current += 1;
     setSubmitting(true);
 
     try {
@@ -170,6 +205,11 @@ export function AssistanceBoard({
 
   return (
     <div>
+      {syncError ? (
+        <p className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+          {t("helpExchange.loadError")} {syncError}
+        </p>
+      ) : null}
       {authError ? (
         <p
           className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
@@ -519,6 +559,12 @@ export function AssistanceBoard({
                     <p className="mt-1 whitespace-pre-wrap text-sm text-sage-deep">
                       {item.contact_info}
                     </p>
+                    {userId && item.can_contact_owner ? (
+                      <ChatContextButton
+                        contextType="general_help"
+                        contextId={item.id}
+                      />
+                    ) : null}
                   </div>
                 </article>
               </li>

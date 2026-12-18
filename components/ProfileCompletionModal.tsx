@@ -12,15 +12,15 @@ const getServerSnapshot = () => false;
 
 type ProfileCompletionModalProps = {
   userId: string;
+  email: string | null;
   preferredLanguage: LanguageCode;
-  onClose: () => void;
   onSaved: (profile: ProfileFormValues) => void;
 };
 
 export function ProfileCompletionModal({
   userId,
+  email,
   preferredLanguage,
-  onClose,
   onSaved,
 }: ProfileCompletionModalProps) {
   const { t } = useLanguage();
@@ -63,22 +63,24 @@ export function ProfileCompletionModal({
           >
             {t("auth.profile")}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="rounded-full border border-sage/25 px-3 py-1 text-xl leading-7 text-sage-deep hover:bg-white"
-          >
-            ×
-          </button>
         </div>
+        {email ? (
+          <p className="mt-2 text-sm text-sage-deep/70">
+            <span className="font-medium">{t("auth.emailLabel")}:</span>{" "}
+            {email}
+          </p>
+        ) : null}
         <ProfileForm
           key={userId}
           userId={userId}
           initialProfile={initialProfile}
-          requireFirstName
+          requireProfileBasics
+          resetBirthdayWishesConsent
           onSaved={onSaved}
         />
+        <p className="mt-4 rounded-2xl bg-sage/10 px-4 py-3 text-sm text-sage-deep">
+          {t("auth.profileCompletionFollowUp")}
+        </p>
       </section>
     </div>,
     document.body,

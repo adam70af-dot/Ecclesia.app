@@ -54,6 +54,45 @@ produkcja jest aktualna. Dla innego lub nowego projektu nie powtarzaj tego
 oznaczenia w ciemno: najpierw porównaj `db:migration:list` z rzeczywistym
 stanem bazy.
 
+## Moderacja intencji publicznych
+
+Intencje bez przypisanego kościoła oczekują na decyzję administratora
+platformy. Odrzucenie wymaga wyboru powodu i może zawierać uwagę do 500 znaków.
+Zalogowany autor zobaczy decyzję w „Moich intencjach” i może dodać nową
+intencję. Autor bez konta nie ma dostępu do decyzji. Powód i uwaga nie są
+publiczne; przy usunięciu intencji usuwana jest również jej decyzja.
+
+## Zaufane kontakty
+
+Uczestnicy aktywnej rozmowy mogą ustanowić wzajemne zaufanie przez zaproszenie
+i akceptację. Relacja dotyczy pary użytkowników we wszystkich ich rozmowach;
+można ją cofnąć, a blokada ją usuwa. W interfejsie zaufanych kontaktów przycisk
+zgłaszania jest ukryty, ale serwer nadal przyjmuje zgłoszenia, a wcześniejsze
+oczekujące zgłoszenia pozostają dostępne do moderacji. Po cofnięciu zaufania
+można zgłaszać także wcześniejsze wiadomości. Relacja nie zmienia zasad nowych
+rozmów ani nie zapewnia szyfrowania end-to-end. Emotikony tekstowe są zamieniane
+na emoji tylko przy wyświetlaniu; zapisana treść pozostaje niezmieniona.
+
+## Automatyczna aktualizacja otwartych stron
+
+Komunikator korzysta z Supabase Realtime oraz odświeżania zapasowego. Intencje,
+członkostwa, zgłoszenia, panel zespołu, pomoc, grupy, dane generatora, kalendarz i galerie
+odświeżają się okresowo podczas wyświetlania strony. Zazwyczaj trwa to 10–30
+sekund i po powrocie do karty
+przeglądarki. Dane są pobierane z tymi samymi uprawnieniami co wcześniej.
+Panel zgłoszeń pobiera treść ponownie tylko po zmianie kolejki, zachowując
+rejestr dostępu. Nie są to systemowe powiadomienia push i nie działają przy
+zamkniętej stronie. Niedokończona kolorowanka nie jest automatycznie zastępowana
+nową wersją szablonu. Główny pulpit kościoła nadal wymaga ręcznego odświeżenia.
+
+## Imię i nazwisko w profilu
+
+Po zapisaniu obu pól użytkownik nie może samodzielnie ich zmienić; blokadę
+egzekwuje także baza danych. Niekompletne profile można uzupełnić. Korektę może
+wykonać administrator przez uprzywilejowany dostęp do bazy po weryfikacji
+zgłoszenia. Przed publicznym uruchomieniem należy udostępnić działający kanał
+kontaktu z administracją.
+
 ## Archiwum muzyki
 
 Strona główna osadza oficjalny odtwarzacz YouTube dla publicznej playlisty

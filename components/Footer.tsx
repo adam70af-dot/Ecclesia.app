@@ -11,7 +11,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-sage-deep/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>© ecclesia.app</p>
         <nav
-          aria-label={t("legal.linksLabel")}
+          aria-label={t("faq.footerLabel")}
           className="flex flex-wrap gap-x-5 gap-y-2"
         >
           <Link
@@ -25,6 +25,12 @@ export function Footer() {
             className="underline underline-offset-2 hover:text-sage-deep"
           >
             {t("legal.privacyLink")}
+          </Link>
+          <Link
+            href="/faq"
+            className="underline underline-offset-2 hover:text-sage-deep"
+          >
+            {t("faq.title")}
           </Link>
         </nav>
       </div>

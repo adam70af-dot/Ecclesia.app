@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/client";
 import { SocialPostGraphicPreview } from "@/components/SocialPostGraphicPreview";
 import { formatEventDateTime } from "@/lib/formatEventDateTime";
 import type { Database } from "@/lib/database.types";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useMemo, useRef, useState } from "react";
+import { useVisiblePolling } from "@/lib/useVisiblePolling";
 
 const sourceTypes = ["event", "verse", "announcement"] as const;
 type SourceType = (typeof sourceTypes)[number];
@@ -122,7 +123,7 @@ function normalizeSocialMediaPost(
 
 export function SocialMediaStudio({
   churches,
-  events,
+  events: initialEvents,
   initialPosts,
 }: SocialMediaStudioProps) {
   const [sourceType, setSourceType] = useState<SourceType>("event");
@@ -137,15 +138,51 @@ export function SocialMediaStudio({
   const [posts, setPosts] = useState(
     initialPosts.map(normalizeSocialMediaPost),
   );
+  const [events, setEvents] = useState(initialEvents);
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const refreshSequence = useRef(0);
   const [copiedChannel, setCopiedChannel] = useState<
     "facebook" | "instagram" | null
   >(null);
   const [facebookPreviewOpen, setFacebookPreviewOpen] = useState(true);
   const [instagramPreviewOpen, setInstagramPreviewOpen] = useState(true);
+
+  useVisiblePolling(async (signal) => {
+    if (working) return;
+    const requestId = ++refreshSequence.current;
+    const supabase = createClient();
+    const churchIds = churches.map((church) => church.id);
+    if (churchIds.length === 0) return;
+    const [eventsResult, postsResult] = await Promise.all([
+      supabase.from("events")
+        .select("id, church_id, title, description, event_date, end_date, address, city")
+        .in("church_id", churchIds).gte("event_date", new Date().toISOString())
+        .order("event_date", { ascending: true }).abortSignal(signal),
+      supabase.from("social_media_posts").select("*")
+        .in("church_id", churchIds).order("created_at", { ascending: false })
+        .limit(30).abortSignal(signal),
+    ]);
+    if (signal.aborted || requestId !== refreshSequence.current) return;
+    const loadError = eventsResult.error ?? postsResult.error;
+    if (loadError) {
+      setSyncError(loadError.message);
+      return;
+    }
+    setEvents((eventsResult.data ?? []).map((event) => ({
+      ...event,
+      start_date: event.event_date,
+      starts_at: event.event_date,
+      location: event.address,
+    })) as SocialMediaEvent[]);
+    setPosts((postsResult.data ?? [])
+      .filter((post): post is SocialMediaPostRecord => post.church_id !== null)
+      .map(normalizeSocialMediaPost));
+    setSyncError(null);
+  });
 
   const selectedChurch = churches.find(
     (church) => church.id === selectedChurchId,
@@ -225,6 +262,7 @@ export function SocialMediaStudio({
       selectedEventTitle ||
       "Szkic posta AI";
 
+    refreshSequence.current += 1;
     setWorking(true);
 
     try {
@@ -275,6 +313,7 @@ export function SocialMediaStudio({
   async function publishPost(post: SocialMediaPost) {
     setError(null);
     setNotice(null);
+    refreshSequence.current += 1;
     setWorking(true);
 
     try {
@@ -320,6 +359,7 @@ export function SocialMediaStudio({
 
     setError(null);
     setNotice(null);
+    refreshSequence.current += 1;
     setWorking(true);
 
     try {
@@ -377,6 +417,11 @@ export function SocialMediaStudio({
 
   return (
     <div className="space-y-10">
+      {syncError ? (
+        <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+          Nie udało się odświeżyć danych: {syncError}
+        </p>
+      ) : null}
       <section className="rounded-3xl border border-sage/15 bg-card p-5 shadow-sm sm:p-8">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold tracking-wide text-sage uppercase">

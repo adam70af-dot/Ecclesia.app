@@ -16,7 +16,7 @@ export type Database = {
     Tables: {
       announcements: {
         Row: {
-          author_id: string
+          author_id: string | null
           category: Database["public"]["Enums"]["announcement_category"]
           church_id: string | null
           city: string
@@ -29,7 +29,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          author_id: string
+          author_id?: string | null
           category: Database["public"]["Enums"]["announcement_category"]
           church_id?: string | null
           city: string
@@ -41,7 +41,7 @@ export type Database = {
           title: string
         }
         Update: {
-          author_id?: string
+          author_id?: string | null
           category?: Database["public"]["Enums"]["announcement_category"]
           church_id?: string | null
           city?: string
@@ -102,6 +102,356 @@ export type Database = {
           verse?: number
         }
         Relationships: []
+      }
+      chat_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_conversations: {
+        Row: {
+          context_id: string
+          context_type: string
+          created_at: string
+          id: string
+          initiated_by: string
+          last_message_at: string
+          participant_one_id: string
+          participant_two_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          context_id: string
+          context_type: string
+          created_at?: string
+          id?: string
+          initiated_by: string
+          last_message_at?: string
+          participant_one_id: string
+          participant_two_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          context_id?: string
+          context_type?: string
+          created_at?: string
+          id?: string
+          initiated_by?: string
+          last_message_at?: string
+          participant_one_id?: string
+          participant_two_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_conversations_initiated_by_fkey"
+            columns: ["initiated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_conversations_participant_one_id_fkey"
+            columns: ["participant_one_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_conversations_participant_two_id_fkey"
+            columns: ["participant_two_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          client_message_id: string
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_message_id: string
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          client_message_id?: string
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_moderation_access_log: {
+        Row: {
+          accessed_at: string
+          id: string
+          moderator_id: string
+          report_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accessed_at?: string
+          id?: string
+          moderator_id: string
+          report_id: string
+        }
+        Update: {
+          accessed_at?: string
+          id?: string
+          moderator_id?: string
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_moderation_access_log_moderator_id_fkey"
+            columns: ["moderator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_moderation_access_log_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "chat_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_preferences: {
+        Row: {
+          consent_version: string | null
+          consented_at: string | null
+          messaging_enabled: boolean
+          suspended_until: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_version?: string | null
+          consented_at?: string | null
+          messaging_enabled?: boolean
+          suspended_until?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          consent_version?: string | null
+          consented_at?: string | null
+          messaging_enabled?: boolean
+          suspended_until?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reports: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          details: string | null
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          resolution: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          target_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          resolution?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+          resolution?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_trusted_contacts: {
+        Row: {
+          created_at: string
+          participant_one_id: string
+          participant_two_id: string
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          participant_one_id: string
+          participant_two_id: string
+          requested_by: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          participant_one_id?: string
+          participant_two_id?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_trusted_contacts_participant_one_id_fkey"
+            columns: ["participant_one_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_trusted_contacts_participant_two_id_fkey"
+            columns: ["participant_two_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_trusted_contacts_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       church_members: {
         Row: {
@@ -512,18 +862,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "kids_artworks_public_approved_by_fkey"
-            columns: ["public_approved_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "kids_artworks_profile_parent_fkey"
             columns: ["kids_profile_id", "parent_id"]
             isOneToOne: false
             referencedRelation: "kids_profiles"
             referencedColumns: ["id", "parent_id"]
+          },
+          {
+            foreignKeyName: "kids_artworks_public_approved_by_fkey"
+            columns: ["public_approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -553,6 +903,39 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prayer_rejections: {
+        Row: {
+          created_at: string
+          moderator_id: string | null
+          note: string | null
+          prayer_id: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          moderator_id?: string | null
+          note?: string | null
+          prayer_id: string
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          moderator_id?: string | null
+          note?: string | null
+          prayer_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prayer_rejections_prayer_id_fkey"
+            columns: ["prayer_id"]
+            isOneToOne: true
+            referencedRelation: "prayers"
             referencedColumns: ["id"]
           },
         ]
@@ -994,8 +1377,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      delete_my_account: {
-        Args: Record<PropertyKey, never>
+      accept_trusted_contact: {
+        Args: { target_conversation_id: string }
         Returns: undefined
       }
       approve_church_leader: {
@@ -1014,12 +1397,25 @@ export type Database = {
         }
         Returns: Json
       }
+      block_chat_user: { Args: { target_user_id: string }; Returns: undefined }
       can_manage_church_social_media: {
         Args: { target_church_id: string }
         Returns: boolean
       }
+      can_moderate_unrejected_prayer: {
+        Args: { target_prayer_id: string }
+        Returns: boolean
+      }
+      chat_report_queue_version: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       confirm_church_membership: {
         Args: { membership_id: string }
+        Returns: undefined
+      }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       demote_church_leader: {
@@ -1083,10 +1479,24 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_contactable_prayer_ids: {
+        Args: { prayer_ids: string[] }
+        Returns: {
+          prayer_id: string
+        }[]
+      }
       get_my_prayer_ids: {
         Args: Record<PropertyKey, never>
         Returns: {
           prayer_id: string
+        }[]
+      }
+      get_my_prayer_rejections: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          note: string
+          prayer_id: string
+          reason: string
         }[]
       }
       get_my_prayers: {
@@ -1106,18 +1516,6 @@ export type Database = {
           status: string
           title: string
         }[]
-      }
-      publish_kids_artwork: {
-        Args: {
-          p_artwork_data: string
-          p_coloring_page_id: string | null
-          p_kids_profile_id: string
-          p_parent_consent?: boolean
-          p_public_child_age?: number | null
-          p_public_child_name?: string | null
-          p_title: string
-        }
-        Returns: Database["public"]["Tables"]["kids_artworks"]["Row"]
       }
       get_upcoming_church_anniversaries: {
         Args: { target_church_id: string }
@@ -1148,6 +1546,76 @@ export type Database = {
         Args: { target_church_id: string }
         Returns: boolean
       }
+      list_chat_messages: {
+        Args: { target_conversation_id: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          read_at: string
+          sender_id: string
+        }[]
+      }
+      list_chat_reports_for_moderation: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          context_title: string
+          context_type: string
+          conversation_id: string
+          created_at: string
+          details: string
+          message_content: string
+          message_id: string
+          reason: string
+          report_id: string
+          reporter_id: string
+          reporter_name: string
+          target_name: string
+          target_user_id: string
+        }[]
+      }
+      list_my_chat_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          context_id: string
+          context_title: string
+          context_type: string
+          conversation_id: string
+          initiated_by: string
+          last_message: string
+          last_message_at: string
+          partner_id: string
+          partner_is_anonymous: boolean
+          partner_name: string
+          status: string
+          unread_count: number
+        }[]
+      }
+      list_pending_public_prayers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_name: string
+          content: string
+          id: string
+          is_anonymous: boolean
+          title: string
+        }[]
+      }
+      lock_chat_trust_partner: {
+        Args: { require_active: boolean; target_conversation_id: string }
+        Returns: string
+      }
+      manage_own_prayer: {
+        Args: { action: string; target_prayer_id: string }
+        Returns: {
+          updated_expires_at: string
+          updated_status: string
+        }[]
+      }
+      mark_chat_conversation_read: {
+        Args: { target_conversation_id: string }
+        Returns: undefined
+      }
       moderate_public_prayer: {
         Args: { approve: boolean; target_prayer_id: string }
         Returns: undefined
@@ -1156,12 +1624,105 @@ export type Database = {
         Args: { target_post_id: string }
         Returns: string
       }
+      publish_kids_artwork: {
+        Args: {
+          p_artwork_data: string
+          p_coloring_page_id: string
+          p_kids_profile_id: string
+          p_parent_consent?: boolean
+          p_public_child_age?: number
+          p_public_child_name?: string
+          p_title: string
+        }
+        Returns: {
+          artwork_data: string
+          coloring_page_id: string | null
+          created_at: string
+          id: string
+          is_public: boolean
+          kids_profile_id: string
+          parent_id: string
+          public_approved_at: string | null
+          public_approved_by: string | null
+          public_child_age: number | null
+          public_child_name: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kids_artworks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reject_church_membership: {
         Args: { target_church_id: string; target_membership_id: string }
         Returns: undefined
       }
+      reject_public_prayer: {
+        Args: {
+          rejection_note?: string
+          rejection_reason: string
+          target_prayer_id: string
+        }
+        Returns: undefined
+      }
+      remove_trusted_contact: {
+        Args: { target_conversation_id: string }
+        Returns: undefined
+      }
+      report_chat_message: {
+        Args: {
+          report_details?: string
+          report_reason: string
+          target_message_id: string
+        }
+        Returns: string
+      }
+      request_trusted_contact: {
+        Args: { target_conversation_id: string }
+        Returns: undefined
+      }
+      resolve_chat_report: {
+        Args: {
+          pause_hours?: number
+          resolution: string
+          review_note?: string
+          target_report_id: string
+        }
+        Returns: undefined
+      }
+      respond_to_chat_request: {
+        Args: { accept_request: boolean; target_conversation_id: string }
+        Returns: undefined
+      }
+      send_chat_message: {
+        Args: {
+          client_message_id: string
+          content: string
+          target_conversation_id: string
+        }
+        Returns: string
+      }
+      send_context_chat_message: {
+        Args: {
+          client_message_id: string
+          content: string
+          context_id: string
+          context_type: string
+        }
+        Returns: string
+      }
+      set_chat_messaging_enabled: {
+        Args: { consent_version?: string; enabled: boolean }
+        Returns: undefined
+      }
       set_primary_church_membership: {
         Args: { membership_id: string }
+        Returns: undefined
+      }
+      unblock_chat_user: {
+        Args: { target_user_id: string }
         Returns: undefined
       }
       update_church_leader_role: {

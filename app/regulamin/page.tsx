@@ -65,10 +65,9 @@ export default function TermsPage() {
                 wyznaniowego w rozumieniu Art. 9 ust. 1 RODO.
               </li>
               <li>
-                <strong>Strażnik AI (AI Guard)</strong>: Zautomatyzowany moduł
-                analizy językowej i semantycznej, stanowiący system wspomagania
-                moderacji treści, działający w oparciu o zasadę nadzoru
-                ludzkiego (<em>Human-in-the-Loop</em>).
+                <strong>Moderacja ręczna</strong>: Weryfikacja zgłoszonej
+                wiadomości przez uprawnionego administratora. Treści
+                komunikatora nie są analizowane przez AI.
               </li>
             </ul>
           </section>
@@ -267,62 +266,42 @@ export default function TermsPage() {
 
           <section>
             <h2 className="font-serif text-2xl text-sage-deep">
-              5. Nadzór Strażnika AI oraz Gwarancje Prawne (Art. 22 RODO)
+              5. Zgłoszenia i ręczna moderacja komunikatora
             </h2>
             <p className="mt-3">
-              Platforma Ecclesia.app wykorzystuje algorytmy sztucznej
-              inteligencji (Strażnik AI) do bieżącej analizy tworzonych treści
-              i wiadomości pod kątem bezpieczeństwa społeczności.
+              Komunikator jest dobrowolny i wymaga osobnego włączenia. Nowa
+              rozmowa rozpoczyna się od zaproszenia związanego z konkretnym
+              wpisem, a odbiorca musi je zaakceptować. Treści wiadomości nie są
+              automatycznie analizowane ani profilowane przez AI.
+            </p>
+            <p className="mt-3">
+              Uczestnicy aktywnej rozmowy mogą za obopólną zgodą oznaczyć się
+              jako zaufane kontakty. Każda strona może cofnąć zaufanie, a
+              blokada usuwa je automatycznie. Status nie zmienia zasad zgłoszeń
+              ani zaproszeń do nowych rozmów i nie zapewnia szyfrowania
+              end-to-end.
             </p>
             <h3 className="mt-5 text-lg font-semibold text-sage-deep">
-              Procedura Działania i Przepływ Moderacji
+              Obsługa zgłoszeń
             </h3>
-            <ol className="mt-3 list-decimal space-y-3 pl-6">
+            <ul className="mt-3 list-disc space-y-3 pl-6">
               <li>
-                <strong>Sugestor w Czasie Rzeczywistym (Real-time
-                Feedback)</strong>: Gdy wpisywana intencja lub wiadomość
-                zawiera sformułowania krytyczne lub naruszające ramy
-                kulturalne, Strażnik AI wyświetla autorską prośbę o
-                przeredagowanie tekstu. Użytkownik otrzymuje propozycję
-                poprawionego tekstu i decyduje o jego akceptacji.
+                Zgłoszenie obejmuje wybraną wiadomość, powód i opcjonalne
+                wyjaśnienie. Dostęp do zgłoszenia i wskazanej treści ma
+                uprawniony administrator platformy; pozostała historia rozmowy
+                nie jest dołączana automatycznie.
               </li>
               <li>
-                <strong>Kwarantanna Moderacyjna (Automatyczne Wstrzymanie)</strong>:
-                W przypadku wykrycia agresywnych sformułowań wpis nie zostaje
-                skasowany automatycznie, lecz trafia do kolejki kwarantanny
-                moderacyjnej pastora lub lidera kościoła.
+                Administrator podejmuje decyzję ręcznie. Może zamknąć
+                zgłoszenie bez działania albo czasowo wstrzymać wysyłanie
+                wiadomości z konta na okres od 1 do 72 godzin.
               </li>
               <li>
-                <strong>
-                  Zasada Nadzoru Ludzkiego (<em>Human-in-the-Loop</em> - Art.
-                  22 ust. 3 RODO)
-                </strong>: Zgodnie z Art. 22 ust. 1 i 3 RODO żaden użytkownik
-                nie podlega ostatecznej decyzji wywołującej skutki prawne lub
-                znacząco wpływającej na jego status wyłącznie w oparciu o
-                zautomatyzowane przetwarzanie AI.
-                <ul className="mt-2 list-disc space-y-2 pl-6">
-                  <li>
-                    Strażnik AI pełni rolę doradczą i pomocniczą.
-                  </li>
-                  <li>
-                    Ostateczna decyzja o trwałym odrzuceniu intencji, nałożeniu
-                    blokady lub usunięciu konta użytkownika należy{" "}
-                    <strong>wyłącznie do człowieka</strong> (pastora,
-                    administratora zboru lub super-admina).
-                  </li>
-                  <li>
-                    Użytkownik ma prawo do wyrażenia własnego stanowiska i
-                    zakwestionowania decyzji moderacyjnej.
-                  </li>
-                </ul>
+                System nie stosuje automatycznych zawieszeń, trwałych blokad
+                kont ani decyzji podejmowanych przez AI. Dostęp do zgłoszeń jest
+                rejestrowany.
               </li>
-              <li>
-                <strong>Zakaz Profilowania Dzieci (Motyw 71 RODO)</strong>:
-                Zautomatyzowane podejmowanie decyzji i profilowanie przez
-                Strażnika AI w żadnym wypadku nie dotyczy dzieci ani materiałów
-                w Strefie Dzieci.
-              </li>
-            </ol>
+            </ul>
           </section>
 
           <section>
@@ -342,17 +321,15 @@ export default function TermsPage() {
                 uniemożliwia dalsze przesyłanie wiadomości od tej osoby.
               </li>
               <li>
-                <strong>Wykrywanie Wzorców Nękania i Podrywu</strong>: Strażnik
-                AI poddaje anonimowej analizie statystycznej wzorce aktywności
-                nadawców. W przypadku wykrycia masowego wysyłania niechcianych
-                wiadomości osobistych (np. próby podrywu do wielu autorek
-                intencji modlitewnych), system generuje ostrzeżenie oraz
-                powiadamia administratora zboru o ryzyku nękania.
+                <strong>Brak profilowania zachowań</strong>: Serwis nie
+                analizuje automatycznie treści ani wzorców kontaktowania się i
+                nie tworzy na tej podstawie ocen użytkowników. Pierwsze
+                zaproszenia są ograniczone limitem technicznym.
               </li>
               <li>
-                <strong>Przycisk Zgłoszenia do Moderacji</strong>: Odbiorca
-                wiadomości ma prawo w dowolnym momencie przekazać wątek do
-                weryfikacji przez pastora lub administratora.
+                <strong>Zgłoszenie do moderacji</strong>: Użytkownik może
+                przekazać wybraną wiadomość do ręcznej weryfikacji przez
+                uprawnionego administratora.
               </li>
             </ul>
           </section>

@@ -50,7 +50,7 @@ export function AuthForm({
 
       if (isLogin) {
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
         });
 
@@ -66,7 +66,7 @@ export function AuthForm({
 
       const acceptedTermsAt = new Date().toISOString();
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
@@ -152,6 +152,7 @@ export function AuthForm({
             type="email"
             autoComplete="email"
             required
+            maxLength={254}
             value={email}
             placeholder={t("auth.emailPlaceholder")}
             onChange={(event) => setEmail(event.target.value)}
@@ -169,6 +170,7 @@ export function AuthForm({
             autoComplete={isLogin ? "current-password" : "new-password"}
             required
             minLength={6}
+            maxLength={72}
             value={password}
             placeholder={t("auth.passwordPlaceholder")}
             onChange={(event) => setPassword(event.target.value)}
