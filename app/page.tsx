@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { HomeHeroActions } from "@/components/HomeHeroActions";
+import { ChristianMusicArchivePlayer } from "@/components/ChristianMusicArchivePlayer";
 import { KidsGalleryFeatured } from "@/components/kids/KidsGallery";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -70,6 +71,10 @@ export default function Home() {
             </li>
           </ul>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <ChristianMusicArchivePlayer />
       </section>
 
       <section aria-labelledby="features-heading" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">

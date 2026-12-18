@@ -31,6 +31,17 @@
     "templatesTitle": "Tëgòdniówô biblioteka kolorowónków",
     "templateHint": "Wëbierz szablón do pòmalowaniô. Do scygniãcô PDF je nót sã wlogòwac.",
     "weeklyReleaseHint": "W kòżdi pòniedzôłk pòjawiôją sã dwie nowé biblijné historie. Wëbierz tidzéń, historiã ë stopień trudnotë.",
+    "storyListen": "Posłëchôj historëji",
+    "storyPause": "Pòstaw",
+    "storyResume": "Dali",
+    "storyStop": "Zatrzëmôj",
+    "storyPlaying": "Historia je czëtónô",
+    "storyPaused": "Historia je pòstawionô",
+    "storySourceLabel": "Na spòdlim",
+    "storySpeechUnsupported": "Ta przeglądarka nie òbsłëgùje głosowégò czëtaniô tekstu.",
+    "storyPlaybackError": "Nie dało sã przeczëtac historëji. Sprôwdzë nastôwë głosu na ùrządzenim.",
+    "storyLanguageInfo": "Wëdowiédz ò jãzëkach",
+    "storyLanguageTooltip": "Zmieniôjąc jãzëk w nastôwach stronë, mòżesz pòsłëchac ti historëji w kòżdim z 12 dostónpnëch jãzëków.",
     "weekOf": "Tidzéń òd",
     "difficultyEasy": "Łatwi",
     "difficultyHard": "Cãżczi",
@@ -481,5 +492,20 @@
     "close": "Zamknij formularz",
     "loginPrompt": "Przëłączë sã do naszi spòlnotë! Zrëszë darmowé kònto, bë dodawac wpisë ë rozmawiac.",
     "login": "Wlogùjë sã / Zarejestruj sã"
+  },
+  "music": {
+    "title": "Mùzyka z chrzescëjańsczégò archiwùm",
+    "description": "Pòznôwôj pòlską chrzescëjańską mùzykã, wëbierając losowi utwór z tegò kònału na YouTube.",
+    "attribution": "Utworë są z archiwùm:",
+    "openArchive": "Òtemkni archiwùm na YouTube",
+    "randomSong": "Wëbierz losowi utwór",
+    "nextSong": "Wëbierz jinszi utwór",
+    "loading": "Òtemkiwônié playera YouTube…",
+    "playerError": "Nie dało sã òtemknąc playera YouTube.",
+    "emptyPlaylist": "Nie nalazłë sã publiczné utworë do òdtwarzaniô.",
+    "loadNotice": "Czej klëkniesz, pòłączisz sã z YouTube. Pò tim klëknij òdtwarzanié w playerze.",
+    "playHint": "Klëknij òdtwarzanié w playerze, abë zaczónc słëchanié.",
+    "retry": "Spróbùjë znowa",
+    "playerTitle": "Player Archiwum Polskiej Muzyki Chrześcijańskiej"
   }
 }

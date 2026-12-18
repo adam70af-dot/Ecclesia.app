@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import type { Database } from "@/lib/database.types";
 import { ColoringCanvas } from "@/components/kids/ColoringCanvas";
+import { KidsStoryNarrator } from "@/components/kids/KidsStoryNarrator";
 import { ParentKidsManager } from "@/components/kids/ParentKidsManager";
 import { PrintableList } from "@/components/kids/PrintableList";
 
@@ -26,7 +27,7 @@ export function KidsZone({
   pages,
   initialArtworks,
 }: KidsZoneProps) {
-  const { t } = useLanguage();
+  const { currentLanguage, t } = useLanguage();
   const [profiles, setProfiles] = useState(initialProfiles);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(
     initialProfiles[0]?.id ?? null,
@@ -139,14 +140,22 @@ export function KidsZone({
           isAuthenticated={parentId !== null}
           onSelect={selectPage}
         />
-        <ColoringCanvas
-          key={`${selectedPage?.id ?? "no-page"}-${canvasInstance}`}
-          parentId={parentId}
-          profile={selectedProfile}
-          page={selectedPage}
-          artworkData={loadedArtwork}
-          onSaved={addArtwork}
-        />
+        <div className="space-y-6">
+          {selectedPage ? (
+            <KidsStoryNarrator
+              key={`${selectedPage.story_key}-${currentLanguage}`}
+              storyKey={selectedPage.story_key}
+            />
+          ) : null}
+          <ColoringCanvas
+            key={`${selectedPage?.id ?? "no-page"}-${canvasInstance}`}
+            parentId={parentId}
+            profile={selectedProfile}
+            page={selectedPage}
+            artworkData={loadedArtwork}
+            onSaved={addArtwork}
+          />
+        </div>
       </div>
 
       {parentId ? (

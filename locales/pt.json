@@ -31,6 +31,17 @@
     "templatesTitle": "Biblioteca semanal de desenhos",
     "templateHint": "Escolha um modelo para colorir. Inicie sessão para descarregar o PDF.",
     "weeklyReleaseHint": "Todas as segundas-feiras são publicadas duas novas histórias bíblicas. Escolha uma semana, história e dificuldade.",
+    "storyListen": "Ouvir a história",
+    "storyPause": "Pausar",
+    "storyResume": "Retomar",
+    "storyStop": "Parar",
+    "storyPlaying": "A história está a ser lida",
+    "storyPaused": "História em pausa",
+    "storySourceLabel": "Com base em",
+    "storySpeechUnsupported": "Este navegador não permite a leitura do texto em voz alta.",
+    "storyPlaybackError": "Não foi possível ler a história. Verifique as definições de voz do dispositivo.",
+    "storyLanguageInfo": "Informações sobre idiomas",
+    "storyLanguageTooltip": "Altere o idioma nas definições do site para ouvir esta história em qualquer um dos 12 idiomas disponíveis.",
     "weekOf": "Semana de",
     "difficultyEasy": "Fácil",
     "difficultyHard": "Difícil",
@@ -481,5 +492,20 @@
     "close": "Fechar formulário",
     "loginPrompt": "Junte-se à nossa comunidade! Crie uma conta gratuita em segundos para publicar e interagir.",
     "login": "Iniciar sessão / Registar"
+  },
+  "music": {
+    "title": "Música do arquivo cristão",
+    "description": "Descubra música cristã polaca com faixas aleatórias deste canal do YouTube.",
+    "attribution": "As faixas são do arquivo:",
+    "openArchive": "Abrir o arquivo no YouTube",
+    "randomSong": "Escolher uma faixa aleatória",
+    "nextSong": "Escolher outra faixa",
+    "loading": "A carregar o leitor do YouTube…",
+    "playerError": "Não foi possível carregar o leitor do YouTube.",
+    "emptyPlaylist": "Não foram encontradas faixas públicas para reproduzir.",
+    "loadNotice": "Ao clicar, será ligado ao YouTube. Depois, carregue em reproduzir no leitor para ouvir.",
+    "playHint": "Carregue em reproduzir no leitor para começar a ouvir.",
+    "retry": "Tentar novamente",
+    "playerTitle": "Leitor do Archiwum Polskiej Muzyki Chrześcijańskiej"
   }
 }

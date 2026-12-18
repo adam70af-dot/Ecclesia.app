@@ -31,6 +31,17 @@
     "templatesTitle": "Biblioteca semanal de dibujos",
     "templateHint": "Elige una plantilla para colorear. Para descargar el PDF, inicia sesión.",
     "weeklyReleaseHint": "Cada lunes se publican dos nuevas historias bíblicas. Elige una semana, historia y dificultad.",
+    "storyListen": "Escuchar la historia",
+    "storyPause": "Pausar",
+    "storyResume": "Continuar",
+    "storyStop": "Detener",
+    "storyPlaying": "La historia se está leyendo",
+    "storyPaused": "Historia en pausa",
+    "storySourceLabel": "Basado en",
+    "storySpeechUnsupported": "Este navegador no permite leer el texto en voz alta.",
+    "storyPlaybackError": "No se pudo leer la historia. Comprueba los ajustes de voz de tu dispositivo.",
+    "storyLanguageInfo": "Información sobre los idiomas",
+    "storyLanguageTooltip": "Cambia el idioma en los ajustes del sitio para escuchar esta historia en cualquiera de los 12 idiomas disponibles.",
     "weekOf": "Semana del",
     "difficultyEasy": "Fácil",
     "difficultyHard": "Difícil",
@@ -481,5 +492,20 @@
     "close": "Cerrar formulario",
     "loginPrompt": "¡Únete a nuestra comunidad! Crea una cuenta gratuita en unos segundos para publicar e interactuar.",
     "login": "Iniciar sesión / Registrarse"
+  },
+  "music": {
+    "title": "Música del archivo cristiano",
+    "description": "Descubre música cristiana polaca con canciones aleatorias de este canal de YouTube.",
+    "attribution": "Las canciones proceden del archivo:",
+    "openArchive": "Abrir el archivo en YouTube",
+    "randomSong": "Elegir una canción al azar",
+    "nextSong": "Elegir otra canción",
+    "loading": "Cargando el reproductor de YouTube…",
+    "playerError": "No se pudo cargar el reproductor de YouTube.",
+    "emptyPlaylist": "No se encontraron canciones públicas para reproducir.",
+    "loadNotice": "Al hacer clic, te conectarás a YouTube. Después, pulsa reproducir en el reproductor para escuchar.",
+    "playHint": "Pulsa reproducir en el reproductor para empezar a escuchar.",
+    "retry": "Intentar de nuevo",
+    "playerTitle": "Reproductor de Archiwum Polskiej Muzyki Chrześcijańskiej"
   }
 }

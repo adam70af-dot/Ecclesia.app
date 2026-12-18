@@ -31,6 +31,17 @@
     "templatesTitle": "주간 색칠 도안 모음",
     "templateHint": "색칠 도안을 선택하세요. PDF 다운로드는 로그인 후 이용할 수 있습니다.",
     "weeklyReleaseHint": "매주 월요일에 새로운 성경 이야기 두 편이 공개됩니다. 주간, 이야기, 난이도를 선택하세요.",
+    "storyListen": "이야기 듣기",
+    "storyPause": "일시 정지",
+    "storyResume": "계속 듣기",
+    "storyStop": "중지",
+    "storyPlaying": "이야기를 읽고 있습니다",
+    "storyPaused": "이야기가 일시 정지되었습니다",
+    "storySourceLabel": "바탕 말씀",
+    "storySpeechUnsupported": "이 브라우저는 텍스트 음성 읽기를 지원하지 않습니다.",
+    "storyPlaybackError": "이야기를 읽을 수 없습니다. 기기의 음성 설정을 확인하세요.",
+    "storyLanguageInfo": "언어 안내",
+    "storyLanguageTooltip": "사이트 설정에서 언어를 변경하면 제공되는 12개 언어 중 하나로 이 이야기를 들을 수 있어요.",
     "weekOf": "주 시작일",
     "difficultyEasy": "쉬움",
     "difficultyHard": "어려움",
@@ -481,5 +492,20 @@
     "close": "양식 닫기",
     "loginPrompt": "공동체에 참여하세요! 무료 계정을 만들면 게시물을 작성하고 서로 소통할 수 있습니다.",
     "login": "로그인 / 가입"
+  },
+  "music": {
+    "title": "기독교 음악 아카이브",
+    "description": "이 YouTube 채널에서 무작위로 선택된 폴란드 기독교 음악을 만나 보세요.",
+    "attribution": "음원 제공:",
+    "openArchive": "YouTube에서 아카이브 열기",
+    "randomSong": "무작위 곡 선택",
+    "nextSong": "다른 곡 선택",
+    "loading": "YouTube 플레이어를 불러오는 중…",
+    "playerError": "YouTube 플레이어를 불러오지 못했습니다.",
+    "emptyPlaylist": "재생할 공개 곡을 찾지 못했습니다.",
+    "loadNotice": "클릭하면 YouTube에 연결됩니다. 그런 다음 플레이어의 재생 버튼을 눌러 들으세요.",
+    "playHint": "플레이어의 재생 버튼을 누르면 음악이 시작됩니다.",
+    "retry": "다시 시도",
+    "playerTitle": "Archiwum Polskiej Muzyki Chrześcijańskiej 플레이어"
   }
 }

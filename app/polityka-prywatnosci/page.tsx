@@ -470,8 +470,24 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Brak Śledzenia Reklamowego:</strong> Serwis nie stosuje
-                reklamowych plików cookies, pikseli śledzących firm trzecich
-                ani profilowania marketingowego.
+                własnych reklamowych plików cookies, pikseli śledzących ani
+                profilowania marketingowego.
+              </li>
+              <li>
+                <strong>Odtwarzacz YouTube uruchamiany na żądanie:</strong>{" "}
+                Odtwarzacz nie łączy się z YouTube, dopóki Użytkownik nie
+                kliknie przycisku losowania utworu. Po uruchomieniu treści
+                YouTube (Google) może przetwarzać dane techniczne Użytkownika
+                zgodnie ze swoją{" "}
+                <a
+                  href="https://policies.google.com/privacy?hl=pl"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-sage-deep underline underline-offset-2"
+                >
+                  Polityką prywatności
+                </a>
+                .
               </li>
             </ol>
           </section>

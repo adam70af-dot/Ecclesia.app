@@ -31,6 +31,17 @@
     "templatesTitle": "Wöchentliche Malvorlagen-Bibliothek",
     "templateHint": "Wähle eine Vorlage zum Ausmalen. Zum Herunterladen des PDFs musst du angemeldet sein.",
     "weeklyReleaseHint": "Jeden Montag erscheinen zwei neue biblische Geschichten. Wähle eine Woche, Geschichte und Schwierigkeit.",
+    "storyListen": "Geschichte anhören",
+    "storyPause": "Pause",
+    "storyResume": "Fortsetzen",
+    "storyStop": "Stopp",
+    "storyPlaying": "Geschichte wird vorgelesen",
+    "storyPaused": "Geschichte pausiert",
+    "storySourceLabel": "Nach",
+    "storySpeechUnsupported": "Dieser Browser unterstützt keine Vorlesefunktion.",
+    "storyPlaybackError": "Die Geschichte konnte nicht vorgelesen werden. Prüfe die Stimmeinstellungen deines Geräts.",
+    "storyLanguageInfo": "Sprachinformationen",
+    "storyLanguageTooltip": "Ändere die Sprache in den Website-Einstellungen, um diese Geschichte in einer der 12 verfügbaren Sprachen anzuhören.",
     "weekOf": "Woche ab",
     "difficultyEasy": "Leicht",
     "difficultyHard": "Schwer",
@@ -481,5 +492,20 @@
     "close": "Formular schließen",
     "loginPrompt": "Werde Teil unserer Gemeinschaft! Erstelle in wenigen Sekunden ein kostenloses Konto, um Beiträge zu teilen und zu interagieren.",
     "login": "Anmelden / Registrieren"
+  },
+  "music": {
+    "title": "Musik aus dem christlichen Archiv",
+    "description": "Entdecke polnische christliche Musik mit zufällig ausgewählten Titeln aus diesem YouTube-Kanal.",
+    "attribution": "Die Titel stammen aus dem Archiv:",
+    "openArchive": "Archiv auf YouTube öffnen",
+    "randomSong": "Zufälligen Titel auswählen",
+    "nextSong": "Nächsten Titel auswählen",
+    "loading": "YouTube-Player wird geladen…",
+    "playerError": "Der YouTube-Player konnte nicht geladen werden.",
+    "emptyPlaylist": "Es wurden keine öffentlichen Titel zum Abspielen gefunden.",
+    "loadNotice": "Beim Klicken wird eine Verbindung zu YouTube hergestellt. Starte die Wiedergabe anschließend im Player.",
+    "playHint": "Klicke im Player auf Wiedergabe, um zuzuhören.",
+    "retry": "Erneut versuchen",
+    "playerTitle": "Player des Archiwum Polskiej Muzyki Chrześcijańskiej"
   }
 }

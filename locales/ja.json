@@ -31,6 +31,17 @@
     "templatesTitle": "週間ぬりえライブラリ",
     "templateHint": "ぬりえを選んでください。PDFのダウンロードにはログインが必要です。",
     "weeklyReleaseHint": "毎週月曜日に聖書の物語が2つ追加されます。週、物語、難易度を選んでください。",
+    "storyListen": "物語を聞く",
+    "storyPause": "一時停止",
+    "storyResume": "再開",
+    "storyStop": "停止",
+    "storyPlaying": "物語を読み上げています",
+    "storyPaused": "物語を一時停止しました",
+    "storySourceLabel": "参考箇所",
+    "storySpeechUnsupported": "このブラウザーは文章の読み上げに対応していません。",
+    "storyPlaybackError": "物語を読み上げられませんでした。端末の音声設定を確認してください。",
+    "storyLanguageInfo": "言語について",
+    "storyLanguageTooltip": "サイトの設定で言語を変更すると、利用可能な12言語のいずれかでこの物語を聞くことができます。",
     "weekOf": "週の開始日",
     "difficultyEasy": "かんたん",
     "difficultyHard": "むずかしい",
@@ -481,5 +492,20 @@
     "close": "フォームを閉じる",
     "loginPrompt": "コミュニティに参加しましょう。無料アカウントを作成すると、投稿や交流ができます。",
     "login": "ログイン / 登録"
+  },
+  "music": {
+    "title": "キリスト教音楽アーカイブ",
+    "description": "このYouTubeチャンネルからランダムに選ばれたポーランドのキリスト教音楽をお楽しみください。",
+    "attribution": "楽曲の提供元：",
+    "openArchive": "YouTubeでアーカイブを開く",
+    "randomSong": "ランダムな曲を選ぶ",
+    "nextSong": "別の曲を選ぶ",
+    "loading": "YouTubeプレーヤーを読み込んでいます…",
+    "playerError": "YouTubeプレーヤーを読み込めませんでした。",
+    "emptyPlaylist": "再生できる公開曲が見つかりませんでした。",
+    "loadNotice": "クリックするとYouTubeに接続します。その後、プレーヤーの再生ボタンを押してください。",
+    "playHint": "プレーヤーの再生ボタンを押すと再生が始まります。",
+    "retry": "再試行",
+    "playerTitle": "Archiwum Polskiej Muzyki Chrześcijańskiej プレーヤー"
   }
 }

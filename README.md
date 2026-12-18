@@ -54,6 +54,16 @@ produkcja jest aktualna. Dla innego lub nowego projektu nie powtarzaj tego
 oznaczenia w ciemno: najpierw porównaj `db:migration:list` z rzeczywistym
 stanem bazy.
 
+## Archiwum muzyki
+
+Strona główna osadza oficjalny odtwarzacz YouTube dla publicznej playlisty
+przesłanych filmów kanału Archiwum Polskiej Muzyki Chrześcijańskiej. Player
+ładuje się dopiero po kliknięciu przez użytkownika; nie wymaga klucza YouTube
+Data API ani ręcznego synchronizowania listy utworów. Przy zmianie kanału
+zaktualizuj identyfikator playlisty i link do archiwum w
+`components/ChristianMusicArchivePlayer.tsx`. Polityka prywatności opisuje
+połączenie z YouTube po uruchomieniu playera.
+
 ## Strefa Dzieci
 
 Podstawowy schemat Strefy Dzieci jest zarządzany przez migrację
