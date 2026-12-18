@@ -994,6 +994,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       approve_church_leader: {
         Args: {
           target_church_id: string

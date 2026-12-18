@@ -445,9 +445,15 @@ export default function PrivacyPolicyPage() {
                 aktywnego konta w serwisie.
               </li>
               <li>
-                <strong>Kwarantanna po Usunięciu Konta:</strong> Po zgłoszeniu
-                usunięcia konta dane są usuwane z bazy produkcyjnej
-                niezwłocznie, najpóźniej w ciągu 30 dni.
+                <strong>Usunięcie konta:</strong> Po zgłoszeniu
+                usunięcia konta z poziomu profilu konto oraz dane prywatne są
+                usuwane z bazy produkcyjnej niezwłocznie. Zatwierdzone publiczne
+                modlitwy, ogłoszenia i aktywne oferty pomocy mogą pozostać po
+                usunięciu danych autora i kontaktu. Dane osobowe wpisane
+                samodzielnie w treści tych materiałów nie są automatycznie
+                redagowane. W istniejących grupach domowych autor nie jest
+                zapisany, dlatego ich usunięcie wymaga zgłoszenia
+                administratorowi.
               </li>
               <li>
                 <strong>Kopie Zapasowe (Backupy):</strong> Dane z kopii

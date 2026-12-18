@@ -131,6 +131,15 @@
     "connectionError": "Impossibile connettersi al servizio di autenticazione. Riprova."
   },
   "profilePage": {
+    "deleteAccountTitle": "Elimina account",
+    "deleteAccountDescription": "Elimineremo il tuo account, il profilo, le iscrizioni, le richieste di preghiera private, le bozze e i profili e i lavori dei tuoi figli. Le preghiere pubbliche approvate, gli annunci e le offerte di aiuto attive resteranno senza collegamento all’autore né dati di contatto. I gruppi domestici esistenti non hanno un autore registrato e potrebbero rimanere; puoi chiederne la rimozione all’amministratore.",
+    "deleteAccountContentWarning": "Controlla che il testo dei post pubblici non contenga dati personali: non verranno rimossi automaticamente dal testo.",
+    "deleteAccountAcknowledgement": "Comprendo che l’eliminazione dell’account è irreversibile.",
+    "deleteAccountButton": "Elimina account",
+    "deleteAccountPending": "Eliminazione dell’account…",
+    "deleteAccountConfirmation": "Vuoi davvero eliminare il tuo account? Questa operazione è irreversibile.",
+    "deleteAccountError": "Impossibile eliminare l’account. Dettagli:",
+    "deleteAccountSessionError": "L’account è stato eliminato, ma non è stato possibile chiudere la sessione. Aggiorna la pagina per uscire dall’app. Dettagli:",
     "accountLabel": "Il tuo account",
     "loading": "Caricamento del profilo…",
     "loadError": "Impossibile caricare i dati del profilo:",

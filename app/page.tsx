@@ -32,6 +32,11 @@ const features = [
     titleKey: "landing.featureBibleTitle",
     textKey: "landing.featureBibleText",
   },
+  {
+    href: "/kid-zone",
+    titleKey: "kids.title",
+    textKey: "kids.subtitle",
+  },
 ] as const;
 
 export default function Home() {

@@ -131,6 +131,15 @@
     "connectionError": "認証サービスに接続できませんでした。もう一度お試しください。"
   },
   "profilePage": {
+    "deleteAccountTitle": "アカウントを削除",
+    "deleteAccountDescription": "アカウント、プロフィール、所属情報、非公開の祈りのリクエスト、下書き、お子様のプロフィールと作品を削除します。承認済みの公開祈り、告知、受付中の支援募集は、投稿者との関連付けと連絡先情報を削除したうえで残ります。既存の小グループは作成者が記録されていないため残る場合があります。管理者に削除を依頼できます。",
+    "deleteAccountContentWarning": "公開投稿の本文に個人情報が含まれていないか確認してください。本文中の情報は自動的に削除されません。",
+    "deleteAccountAcknowledgement": "アカウントの削除は取り消せないことを理解しました。",
+    "deleteAccountButton": "アカウントを削除",
+    "deleteAccountPending": "アカウントを削除しています…",
+    "deleteAccountConfirmation": "本当にアカウントを削除しますか？この操作は取り消せません。",
+    "deleteAccountError": "アカウントを削除できませんでした。詳細：",
+    "deleteAccountSessionError": "アカウントは削除されましたが、セッションを終了できませんでした。ページを更新してアプリからログアウトしてください。詳細：",
     "accountLabel": "アカウント",
     "loading": "プロフィールを読み込み中…",
     "loadError": "プロフィール情報を読み込めませんでした：",

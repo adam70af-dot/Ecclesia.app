@@ -131,6 +131,15 @@
     "connectionError": "Impossible de se connecter au service d’authentification. Veuillez réessayer."
   },
   "profilePage": {
+    "deleteAccountTitle": "Supprimer le compte",
+    "deleteAccountDescription": "Nous supprimerons votre compte, votre profil, vos adhésions, vos demandes de prière privées, vos brouillons ainsi que les profils et les œuvres de vos enfants. Les prières publiques approuvées, les annonces et les offres d’aide actives resteront sans lien avec leur auteur ni coordonnées. Les groupes de maison existants n’ont pas d’auteur enregistré et peuvent rester ; vous pouvez demander leur suppression à l’administrateur.",
+    "deleteAccountContentWarning": "Vérifiez que le texte des publications publiques ne contient pas de données personnelles ; elles ne seront pas automatiquement retirées du texte.",
+    "deleteAccountAcknowledgement": "Je comprends que la suppression de mon compte est irréversible.",
+    "deleteAccountButton": "Supprimer le compte",
+    "deleteAccountPending": "Suppression du compte…",
+    "deleteAccountConfirmation": "Voulez-vous vraiment supprimer votre compte ? Cette action est irréversible.",
+    "deleteAccountError": "Impossible de supprimer le compte. Détails :",
+    "deleteAccountSessionError": "Votre compte a été supprimé, mais la session n’a pas pu être fermée. Actualisez la page pour vous déconnecter de l’application. Détails :",
     "accountLabel": "Votre compte",
     "loading": "Chargement du profil…",
     "loadError": "Impossible de charger les données du profil :",

@@ -131,6 +131,15 @@
     "connectionError": "인증 서비스에 연결할 수 없습니다. 다시 시도해 주세요."
   },
   "profilePage": {
+    "deleteAccountTitle": "계정 삭제",
+    "deleteAccountDescription": "계정, 프로필, 교회 소속 정보, 비공개 기도 요청, 초안, 자녀 프로필과 작품을 삭제합니다. 승인된 공개 기도, 공지 및 진행 중인 도움 제공 글은 작성자 연결과 연락처 정보를 제거한 뒤 유지됩니다. 기존 소그룹은 작성자가 기록되지 않아 남을 수 있으며, 관리자에게 삭제를 요청할 수 있습니다.",
+    "deleteAccountContentWarning": "공개 게시물 본문에 개인정보가 포함되어 있는지 확인하세요. 본문에 직접 입력한 정보는 자동으로 삭제되지 않습니다.",
+    "deleteAccountAcknowledgement": "계정 삭제를 되돌릴 수 없음을 이해했습니다.",
+    "deleteAccountButton": "계정 삭제",
+    "deleteAccountPending": "계정을 삭제하는 중…",
+    "deleteAccountConfirmation": "정말 계정을 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+    "deleteAccountError": "계정을 삭제할 수 없습니다. 세부 정보:",
+    "deleteAccountSessionError": "계정은 삭제되었지만 세션을 종료하지 못했습니다. 페이지를 새로고침하여 앱에서 로그아웃하세요. 세부 정보:",
     "accountLabel": "내 계정",
     "loading": "프로필을 불러오는 중…",
     "loadError": "프로필 데이터를 불러오지 못했습니다:",

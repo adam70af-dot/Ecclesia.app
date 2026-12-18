@@ -131,6 +131,15 @@
     "connectionError": "Could not connect to the authentication service. Please try again."
   },
   "profilePage": {
+    "deleteAccountTitle": "Delete account",
+    "deleteAccountDescription": "We will delete your account, profile, memberships, private prayer requests, drafts, and your children's profiles and artwork. Approved public prayers, announcements, and active help listings will remain without their author link and contact details. Existing home groups have no recorded author and may remain; you can ask the administrator to remove them.",
+    "deleteAccountContentWarning": "Check that public post text does not contain your personal information; it will not be automatically redacted.",
+    "deleteAccountAcknowledgement": "I understand that deleting my account is irreversible.",
+    "deleteAccountButton": "Delete account",
+    "deleteAccountPending": "Deleting account…",
+    "deleteAccountConfirmation": "Are you sure you want to delete your account? This cannot be undone.",
+    "deleteAccountError": "Could not delete the account. Details:",
+    "deleteAccountSessionError": "Your account was deleted, but the session could not be ended. Refresh the page to sign out of the app. Details:",
     "accountLabel": "Your account",
     "loading": "Loading profile…",
     "loadError": "Could not load profile data:",

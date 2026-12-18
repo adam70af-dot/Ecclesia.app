@@ -131,6 +131,15 @@
     "connectionError": "No se pudo conectar con el servicio de autenticación. Inténtalo de nuevo."
   },
   "profilePage": {
+    "deleteAccountTitle": "Eliminar cuenta",
+    "deleteAccountDescription": "Eliminaremos tu cuenta, perfil, membresías, solicitudes de oración privadas, borradores y los perfiles y trabajos de tus hijos. Las oraciones públicas aprobadas, los anuncios y las ofertas de ayuda activas permanecerán sin vínculo con el autor ni datos de contacto. Los grupos existentes no tienen autor registrado y pueden permanecer; puedes solicitar al administrador que los elimine.",
+    "deleteAccountContentWarning": "Comprueba que el texto de las publicaciones públicas no incluya datos personales; no se eliminarán automáticamente del texto.",
+    "deleteAccountAcknowledgement": "Entiendo que eliminar mi cuenta es irreversible.",
+    "deleteAccountButton": "Eliminar cuenta",
+    "deleteAccountPending": "Eliminando cuenta…",
+    "deleteAccountConfirmation": "¿Seguro que quieres eliminar tu cuenta? Esta acción no se puede deshacer.",
+    "deleteAccountError": "No se pudo eliminar la cuenta. Detalles:",
+    "deleteAccountSessionError": "Tu cuenta se eliminó, pero no se pudo cerrar la sesión. Actualiza la página para salir de la aplicación. Detalles:",
     "accountLabel": "Tu cuenta",
     "loading": "Cargando perfil…",
     "loadError": "No se pudieron cargar los datos del perfil:",

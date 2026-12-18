@@ -131,6 +131,15 @@
     "connectionError": "Verbindung zum Anmeldedienst fehlgeschlagen. Bitte versuche es erneut."
   },
   "profilePage": {
+    "deleteAccountTitle": "Konto löschen",
+    "deleteAccountDescription": "Wir löschen dein Konto, dein Profil, deine Mitgliedschaften, private Gebetsanliegen, Entwürfe sowie die Profile und Werke deiner Kinder. Bestätigte öffentliche Gebete, Ankündigungen und aktive Hilfsangebote bleiben ohne Autorenverknüpfung und Kontaktdaten bestehen. Bei bestehenden Hauskreisen ist kein Autor gespeichert; sie können bestehen bleiben. Du kannst den Administrator um ihre Löschung bitten.",
+    "deleteAccountContentWarning": "Prüfe, ob öffentliche Beiträge persönliche Daten enthalten. Diese werden nicht automatisch aus dem Text entfernt.",
+    "deleteAccountAcknowledgement": "Ich verstehe, dass das Löschen meines Kontos unwiderruflich ist.",
+    "deleteAccountButton": "Konto löschen",
+    "deleteAccountPending": "Konto wird gelöscht…",
+    "deleteAccountConfirmation": "Möchtest du dein Konto wirklich löschen? Dieser Schritt kann nicht rückgängig gemacht werden.",
+    "deleteAccountError": "Das Konto konnte nicht gelöscht werden. Details:",
+    "deleteAccountSessionError": "Dein Konto wurde gelöscht, aber die Sitzung konnte nicht beendet werden. Aktualisiere die Seite, um dich von der App abzumelden. Details:",
     "accountLabel": "Dein Konto",
     "loading": "Profil wird geladen…",
     "loadError": "Profildaten konnten nicht geladen werden:",

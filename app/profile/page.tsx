@@ -3,6 +3,7 @@ import {
   type ChurchMembership,
   type MembershipRequest,
 } from "@/components/ChurchMembershipManager";
+import { DeleteAccountSection } from "@/components/DeleteAccountSection";
 import { ProfileForm } from "@/components/ProfileForm";
 import { ProfilePageShell } from "@/components/ProfilePageShell";
 import { getLanguage } from "@/lib/languages";
@@ -90,6 +91,7 @@ async function ProfileContent() {
         initialRequests={(membershipRequests ?? []) as MembershipRequest[]}
         requestError={membershipRequestsError?.message ?? null}
       />
+      <DeleteAccountSection />
     </ProfilePageShell>
   );
 }

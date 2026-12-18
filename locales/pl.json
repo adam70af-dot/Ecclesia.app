@@ -131,6 +131,15 @@
     "connectionError": "Nie udało się połączyć z usługą logowania. Spróbuj ponownie."
   },
   "profilePage": {
+    "deleteAccountTitle": "Usuń konto",
+    "deleteAccountDescription": "Usuniemy konto, profil, członkostwa, prywatne modlitwy, szkice oraz profile dzieci i ich prace. Publiczne, zatwierdzone modlitwy, ogłoszenia i aktywne oferty pomocy pozostaną po usunięciu powiązania z autorem i danych kontaktowych. Istniejące grupy domowe nie mają zapisanego autora i mogą pozostać — ich usunięcie możesz zgłosić administratorowi.",
+    "deleteAccountContentWarning": "Sprawdź, czy treść publicznych wpisów nie zawiera Twoich danych osobowych — nie zostaną automatycznie zredagowane.",
+    "deleteAccountAcknowledgement": "Rozumiem, że usunięcie konta jest nieodwracalne.",
+    "deleteAccountButton": "Usuń konto",
+    "deleteAccountPending": "Usuwanie konta…",
+    "deleteAccountConfirmation": "Czy na pewno usunąć konto? Tej czynności nie można cofnąć.",
+    "deleteAccountError": "Nie udało się usunąć konta. Szczegóły:",
+    "deleteAccountSessionError": "Konto zostało usunięte, ale nie udało się zakończyć sesji. Odśwież stronę, aby wylogować się z aplikacji. Szczegóły:",
     "accountLabel": "Twoje konto",
     "loading": "Ładowanie profilu…",
     "loadError": "Nie udało się pobrać danych profilu:",

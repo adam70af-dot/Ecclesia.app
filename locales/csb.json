@@ -131,6 +131,15 @@
     "connectionError": "Nie dało sã pòłączëc z ùsłëgą logòwaniô. Spróbùjë jesz rôz."
   },
   "profilePage": {
+    "deleteAccountTitle": "Usuń kònto",
+    "deleteAccountDescription": "Usuniemy kònto, profil, członkòstwa, prywatné modlitwë, szkice ë profile dzecy razã z jich robòtama. Zatwierdzoné publiczné modlitwë, ògloszenia ë aktiwné òferty pòmòcë òstaną bez pòwiązaniô z aùtorã ë kòntaktowëch dënech. Przë istniejących domowëch kółkach nie je zapisóny aùtor, dlôte mògą òstac; mòżesz pòprosëc administratòra ò jich ùsëniãcé.",
+    "deleteAccountContentWarning": "Sprôwdzë, czë w tekstach publicznëch wpisów nie są twòje òsobòwé dëne. Nie bãdą òne aùtomatno wëdostané z tekstu.",
+    "deleteAccountAcknowledgement": "Rozmiem, że ùsëniãcé kònta je nieòdwòłalne.",
+    "deleteAccountButton": "Usuń kònto",
+    "deleteAccountPending": "Ùsëniãcé kònta…",
+    "deleteAccountConfirmation": "Na gwës chcesz ùsënąc kònto? Tej sprawë nie mòże cofnąc.",
+    "deleteAccountError": "Nie dało sã ùsënąc kònta. Detale:",
+    "deleteAccountSessionError": "Kònto òstało ùsuniãté, le nie dało sã zakùńczëc sesji. Òdswiéżë stronã, bë wëlogòwac sã z aplikacji. Detale:",
     "accountLabel": "Twòje kòntò",
     "loading": "Ładowanié profilu…",
     "loadError": "Nie dało sã załadowac danych profilu:",

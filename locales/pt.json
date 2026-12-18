@@ -131,6 +131,15 @@
     "connectionError": "Não foi possível ligar ao serviço de autenticação. Tente novamente."
   },
   "profilePage": {
+    "deleteAccountTitle": "Excluir conta",
+    "deleteAccountDescription": "Excluiremos sua conta, perfil, vínculos, pedidos de oração privados, rascunhos e os perfis e trabalhos de seus filhos. Orações públicas aprovadas, anúncios e ofertas de ajuda ativas permanecerão sem vínculo com o autor nem dados de contato. Grupos domésticos existentes não têm autor registrado e podem permanecer; você pode pedir ao administrador que os remova.",
+    "deleteAccountContentWarning": "Verifique se o texto das publicações públicas contém dados pessoais; eles não serão removidos automaticamente do texto.",
+    "deleteAccountAcknowledgement": "Entendo que a exclusão da minha conta é irreversível.",
+    "deleteAccountButton": "Excluir conta",
+    "deleteAccountPending": "Excluindo conta…",
+    "deleteAccountConfirmation": "Tem certeza de que deseja excluir sua conta? Esta ação não pode ser desfeita.",
+    "deleteAccountError": "Não foi possível excluir a conta. Detalhes:",
+    "deleteAccountSessionError": "Sua conta foi excluída, mas não foi possível encerrar a sessão. Atualize a página para sair do aplicativo. Detalhes:",
     "accountLabel": "A sua conta",
     "loading": "A carregar o perfil…",
     "loadError": "Não foi possível carregar os dados do perfil:",
